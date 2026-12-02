@@ -459,7 +459,11 @@ async function download(marked)
               <v-btn size="small" v-bind="props" @click="download(false)">{{ $t('essayPdfPureWriting') }}</v-btn>
             </template>
           </v-tooltip>
-          <!-- <v-btn size="small" v-if="stores.settings().Assessment.download_correction" @click="download(true)">{{ $t('essayPdfMarkedWriting') }}</v-btn> -->
+<!--          <v-tooltip  max-width="200" v-if="stores.settings().Assessment.download_correction" location="bottom" :text ="$t('essayPdfMarkedWritingInfo')">-->
+<!--            <template v-slot:activator="{props}">-->
+<!--              <v-btn size="small" @click="download(true)">{{ $t('essayPdfMarkedWriting') }}</v-btn>-->
+<!--            </template>-->
+<!--          </v-tooltip>-->
         </v-btn-group>
       </div>
 
