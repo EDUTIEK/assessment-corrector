@@ -265,9 +265,6 @@ function getMarkingStyle(comment) {
   const color = configStore.getCommentColor(comment.correction_position, comment.key == commentsStore.selectedKey, mark.isFilled());
 
   switch (mark.shape) {
-    case Mark.SHAPE_TEXT_MARKER:
-      style = 'background-color: ' +  color + ';';
-      break;
     case Mark.SHAPE_TEXT_UNDERLINE:
       style = 'border-bottom: 2px solid ' +  color + ';'
       break;
@@ -278,6 +275,10 @@ function getMarkingStyle(comment) {
       // --text-vline marks the word for the margin line in content.css.
       // border-color is inherited by that line, so dompdf needs no CSS variables.
       style = '--text-vline: ' + color + '; border-color: ' + color + '; border-style: none;';
+      break;
+    case Mark.SHAPE_TEXT_MARKER:
+    default:
+      style = 'background-color: ' +  color + ';';
       break;
   }
 

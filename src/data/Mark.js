@@ -353,7 +353,7 @@ class Mark {
    * @returns {boolean}
    */
   isFilled() {
-    return Mark.FILLED_SHAPED.includes(this.shape);
+    return this.shape == '' || Mark.FILLED_SHAPED.includes(this.shape);
   }
 }
 
