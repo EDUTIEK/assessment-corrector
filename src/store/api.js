@@ -38,7 +38,7 @@ export const useApiStore = defineStore('api', {
         assessment: {},                   // list of all registered timer intervals for assessment data, indexed by their name
         item: {}                          // list of all registered timer intervals for item data, indexed by their name
       },
-      lastSendingTry: 0,                  // timestamp of the last try to send changes (milliseconds)
+      lastSendingTry: 0,                  // timestamp of the last try to send data (milliseconds)
       lastLoadingTry: 0,                  // timestamp of the last try to load data (milliseconds)
     }
   },
@@ -734,9 +734,20 @@ export const useApiStore = defineStore('api', {
       console.error(error);
       this.setLoading(false);
       if (error.response?.status === 401 && !stores.config().returnUrl) {
-        stores.layout().setShowLogin(t('apiLoadingUnauthorized'));
+        stores.layout().setShowLogin(t('apiMessageUnauthorized'));
       } else {
         stores.layout().setShowStartupFailure(t('apiLoadingDataFailed'));
+      }
+    },
+
+    /**
+     * Handle an error during the loading of data
+     */
+    handleSendingError(error) {
+      console.error(error);
+      this.setSending(false);
+      if (error.response?.status === 401 && !stores.config().returnUrl) {
+        stores.layout().setShowLogin(t('apiMessageUnauthorized'));
       }
     },
 
@@ -752,25 +763,26 @@ export const useApiStore = defineStore('api', {
       const changesStore = stores.changes();
 
       if (changesStore.countChanges > 0) {
-        // don't interfer with a running request
+        // don't interrupt with a running request
         if (!(await this.checkSending(true))) {
 
           this.setSending(true);
           try {
+            const time = Date.now();
             const data = {'Task': {}};
-            data['Task'][Change.TYPE_SNIPPETS] = await stores.snippets().getChangedData(this.lastSendingTry);
-            data['Task'][Change.TYPE_TEMPLATE] = await stores.templates().getChangedData(this.lastSendingTry);
-            data['Task'][Change.TYPE_PREFERENCES] = await stores.preferences().getChangedData(this.lastSendingTry);
-            data['Task'][Change.TYPE_COMMENT] = await stores.comments().getChangedData(this.lastSendingTry);
-            data['Task'][Change.TYPE_POINTS] = await stores.points().getChangedData(this.lastSendingTry);
-            data['Task'][Change.TYPE_SUMMARY] = await stores.summaries().getChangedData(this.lastSendingTry);
+            data['Task'][Change.TYPE_SNIPPETS] = await stores.snippets().getChangedData(time);
+            data['Task'][Change.TYPE_TEMPLATE] = await stores.templates().getChangedData(time);
+            data['Task'][Change.TYPE_PREFERENCES] = await stores.preferences().getChangedData(time);
+            data['Task'][Change.TYPE_COMMENT] = await stores.comments().getChangedData(time);
+            data['Task'][Change.TYPE_POINTS] = await stores.points().getChangedData(time);
+            data['Task'][Change.TYPE_SUMMARY] = await stores.summaries().getChangedData(time);
 
             const response = await this.request('put', '/corrector/changes', {data});
 
             for (const component in response.data ?? []) {
               const changes = response.data[component];
               for (const type in changes ?? []) {
-                await changesStore.setChangesSent(type, changes[type],  this.lastSendingTry)
+                await changesStore.setChangesSent(type, changes[type],  time)
               }
             }
           }
@@ -843,7 +855,7 @@ export const useApiStore = defineStore('api', {
     },
 
     /**
-     * Send acceptance of the user agreement
+     * Send a logout
      */
     async sendLogout() {
       try {
@@ -873,8 +885,7 @@ export const useApiStore = defineStore('api', {
         return new ApiResult(true);
 
       } catch (error) {
-        console.log(error);
-        this.setSending(false);
+        this.handleSendingError(error);
         return new ApiResult(false, error.response?.status, error.response?.data);
       }
     },
@@ -894,8 +905,7 @@ export const useApiStore = defineStore('api', {
         return new ApiResult(true);
 
       } catch (error) {
-        console.log(error);
-        this.setSending(false);
+        this.handleSendingError(error);
         return new ApiResult(false, error.response?.status, error.response?.data);
       }
     },
@@ -916,8 +926,7 @@ export const useApiStore = defineStore('api', {
         return new ApiResult(true);
 
       } catch (error) {
-        console.log(error);
-        this.setSending(false);
+        this.handleSendingError(error);
         return new ApiResult(false, error.response?.status, error.response?.data);
       }
     },
@@ -940,8 +949,7 @@ export const useApiStore = defineStore('api', {
         return new ApiResult(true);
 
       } catch (error) {
-        console.log(error);
-        this.setSending(false);
+        this.handleSendingError(error);
         return new ApiResult(false, error.response?.status, error.response?.data);
       }
     },
@@ -958,6 +966,7 @@ export const useApiStore = defineStore('api', {
         // 'file' is the POST element
         formData.append('file', file);
 
+        this.setSending(true);
         const response = await this.request(
           'post',
           '/corrector/upload/task/summary/' + summary.task_id + '/' + summary.writer_id,
@@ -968,6 +977,7 @@ export const useApiStore = defineStore('api', {
             },
             onUploadProgress: onProgress
           });
+        this.setSending(false);
 
         if (response.data.id) {
           summary.pdf = response.data.id;
@@ -979,9 +989,8 @@ export const useApiStore = defineStore('api', {
 
 
       } catch (error) {
-        console.log(error);
+        this.handleSendingError(error);
         return new ApiResult(false, null, error.message);
-        return false;
       }
     },
 
@@ -1009,6 +1018,7 @@ export const useApiStore = defineStore('api', {
       }
 
       try {
+        this.setSending(true);
         const formData = new FormData();
         // 'file' is the POST element
         formData.append('file', file);
@@ -1022,10 +1032,10 @@ export const useApiStore = defineStore('api', {
               'Content-Type': 'multipart/form-data',
             }
           });
+        this.setSending(false);
         return response.data.id;
-
       } catch (error) {
-        console.log(error);
+        this.handleSendingError(error);
         return false;
       }
     },
@@ -1125,8 +1135,7 @@ export const useApiStore = defineStore('api', {
           return new ApiResult(true);
 
         } catch (error) {
-          this.setSending(false);
-          console.log(error);
+          this.handleSendingError(error);
           return new ApiResult(false, error.response?.status, error.response?.data);
         }
       }
@@ -1157,6 +1166,7 @@ export const useApiStore = defineStore('api', {
         // 'file' is the POST element
         formData.append('file', file);
 
+        this.setSending(true);
         const response = await this.request(
           'post',
           '/corrector/upload/task/' + entity,
@@ -1167,10 +1177,11 @@ export const useApiStore = defineStore('api', {
             },
             onUploadProgress: onProgress
           });
+        this.setSending(false);
         return response.data;
 
       } catch (error) {
-        console.log(error);
+        this.handleSendingError(error);
         return false;
       }
     },
