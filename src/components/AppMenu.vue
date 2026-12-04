@@ -9,6 +9,16 @@ const configStore = stores.config();
 const userStore = stores.user();
 const assessmentStore = stores.assessments();
 
+async function loadAssessments() {
+  stores.layout().setShowAssessmentList();
+  apiStore.loadAssessmentsFromBackend();
+}
+
+async function loadItems() {
+  stores.layout().setShowItemList();
+  apiStore.loadDataFromBackend();
+}
+
 async function returnToBackend() {
   if (stores.changes().countChanges == 0 || await stores.api().saveChangesToBackend(true)) {
     await clearAllStores();
@@ -39,11 +49,10 @@ async function logout() {
 
   <v-menu activator="#app-menu-activator">
     <v-list>
-      <v-list-item :disabled="!apiStore.assId" prepend-icon="mdi-text-account" :title="$t('appMenuItems')" @click="stores.layout().setShowItemList();"></v-list-item>
+      <v-list-item :disabled="!apiStore.assId" prepend-icon="mdi-text-account" :title="$t('appMenuItems')" @click="loadItems"></v-list-item>
       <v-list-item :disabled="!apiStore.assId" prepend-icon="mdi-file-edit-outline" :title="$t('appMenuTemplate')" @click="stores.layout().setShowTemplate();"></v-list-item>
-<!--      <v-list-item :disabled="!apiStore.assId" prepend-icon="mdi-chart-bar" :title="$t('appMenuStatistics')" @click="stores.layout().setShowTemplate();"></v-list-item>-->
       <v-divider></v-divider>
-      <v-list-item v-if="assessmentStore.countAssessments > 1" :disabled="!apiStore.userId" prepend-icon="mdi-swap-horizontal" :title="$t('appMenuChangeAssessment')" @click="stores.layout().setShowAssessmentList();"></v-list-item>
+      <v-list-item v-if="assessmentStore.countAssessments > 1" :disabled="!apiStore.userId" prepend-icon="mdi-swap-horizontal" :title="$t('appMenuChangeAssessment')" @click="loadAssessments"></v-list-item>
       <v-list-item :disabled="apiStore.isLoading || apiStore.isSending" prepend-icon="mdi-logout-variant" :title="$t('appMenuLogout')" @click="logout"></v-list-item>
     </v-list>
   </v-menu>
