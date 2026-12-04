@@ -22052,10 +22052,7 @@ const PDFViewerApplication = {
     }
     if (file) {
       this.open({
-        // edutiek-patch: begin
-        url: file,
-        httpHeaders: window.edutiekProvideHeaders || (await new Promise(ok => {window.waitForEdutiekHeaders = ok;})),
-        // edutiek-patch: end
+        url: file
       });
     } else {
       this._hideViewBookmark();
