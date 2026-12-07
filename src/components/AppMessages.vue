@@ -2,11 +2,11 @@
 import { computed, ref, watch } from "vue";
 import {stores} from "@/store";
 
-const layout = stores.layout();
+const messagesStore = stores.messages();
 
 const snackbar = ref(false);
 
-watch(() => layout.showFeedback, (open) => {
+watch(() => messagesStore.feedbackDialog, (open) => {
   snackbar.value = open;
 });
 
@@ -14,10 +14,8 @@ function onSnackbar(open) {
   if (snackbar.value === open) {
     return;
   }
+  messagesStore.feedbackDialog = open;
   snackbar.value = open;
-  if (!open) {
-    layout.setHideFeedback();
-  }
 }
 
 /**
@@ -30,10 +28,10 @@ const escapeHtml = (text) => text
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-const feedbackHtml = computed(() => escapeHtml(layout.feedbackText ?? '')
+const feedbackHtml = computed(() => escapeHtml(messagesStore.feedbackText ?? '')
     .replace(/\r?\n/g, '<br />'));
 
-const timeout = computed(() => layout.feedbackAutoClose ? 5000 : -1);
+const timeout = computed(() => messagesStore.feedbackAutoClose ? 5000 : -1);
 
 </script>
 
@@ -50,7 +48,7 @@ const timeout = computed(() => layout.feedbackAutoClose ? 5000 : -1);
         v-if="snackbar"
         class="ma-0"
         closable
-        :type="layout.feedbackType"
+        :type="messagesStore.feedbackType"
         @click:close="onSnackbar(false)"
     >
       <span v-html="feedbackHtml"></span>

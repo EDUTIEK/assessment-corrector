@@ -40,27 +40,23 @@ export const useLayoutStore = defineStore('layout', {
       leftCorrectionKey: '',               // key of the correction shown on the left side
       rightCorrectionKey: '',              // key of the correction shown on the right side
 
-      initialized: false,                 // used to switch from startup screen to the editing view
+      focusTarget: '',                    // target for setting the focus (header|navigation|left|right|ownSummary)
+      focusChange: 0,                     // indicator to set the focus to the target
 
+      // for startup content
+      initialized: false,                 // used to switch from startup screen to the editing view
       startupMessage: '',                 // message shown in the startup dialogs
-      startupFailureDetails: '',          // details shown in the startup failure dialog
       showLoginDialog: false,             // show the dialog to log in
       showAgreementDialog: false,         // show the dialog to accept the user agreement
       showPasswordCodeDialog: false,      // show the dialog to enter a password code
       showPasswordChangeDialog: false,    // show the dialog to change the password
       showStartupFailureDialog: false,    // show the dialog with a startup failure
 
+      // move to messages
+      startupFailureDetails: '',          // details shown in the startup failure dialog
       showSendFailure: false,             // show a message about a sending failure
       showDataReplaceConfirmation: false, // show a confirmation that the stored data should be replaced by another task or user
       showItemReplaceConfirmation: false, // show a confirmation that the stored item should be replaced by another item
-
-      focusTarget: '',                    // target for setting the focus (header|navigation|left|right|ownSummary)
-      focusChange: 0,                     // indicator to set the focus to the target
-
-      showFeedback: false,                // short feedback
-      feedbackType: 'info',               // type of the short feedback
-      feedbackText: '',                   // text of the short feedback
-      feedbackAutoClose: false            // auto close the feedback after some seconds
     }
   },
 
@@ -535,22 +531,6 @@ export const useLayoutStore = defineStore('layout', {
       this.initialized = true;
       this.initContent = '';
       this.saveToStorage();
-    },
-
-
-    /**
-     * Show a small feedback message as overly
-     * @param {string} type success|info|warning|error
-     */
-    setShowFeedback(type, text, auto_close = true) {
-      this.feedbackType = type;
-      this.feedbackText = text;
-      this.feedbackAutoClose = auto_close;
-      this.showFeedback = true;
-    },
-
-    setHideFeedback() {
-      this.showFeedback = false;
     },
 
     setFocusChange(target) {
