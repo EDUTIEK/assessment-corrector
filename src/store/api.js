@@ -731,12 +731,14 @@ export const useApiStore = defineStore('api', {
      * Handle an error during the loading of data
      */
     handleLoadingError(error) {
-      console.error(error);
       this.setLoading(false);
       if (error.response?.status === 401 && !stores.config().returnUrl) {
         stores.layout().setShowLogin(t('apiMessageUnauthorized'));
       } else {
-        stores.layout().setShowStartupFailure(t('apiLoadingDataFailed'));
+        console.log(error.response);
+        stores.layout().setShowStartupFailure(t('apiLoadingDataFailed'),
+          error?.response.data ?? error?.response.statusText ?? ''
+          );
       }
     },
 
@@ -744,10 +746,11 @@ export const useApiStore = defineStore('api', {
      * Handle an error during the loading of data
      */
     handleSendingError(error) {
-      console.error(error);
       this.setSending(false);
       if (error.response?.status === 401 && !stores.config().returnUrl) {
         stores.layout().setShowLogin(t('apiMessageUnauthorized'));
+      } else {
+        console.log(error.response);
       }
     },
 

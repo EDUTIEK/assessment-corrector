@@ -43,6 +43,7 @@ export const useLayoutStore = defineStore('layout', {
       initialized: false,                 // used to switch from startup screen to the editing view
 
       startupMessage: '',                 // message shown in the startup dialogs
+      startupFailureDetails: '',          // details shown in the startup failure dialog
       showLoginDialog: false,             // show the dialog to log in
       showAgreementDialog: false,         // show the dialog to accept the user agreement
       showPasswordCodeDialog: false,      // show the dialog to enter a password code
@@ -474,10 +475,12 @@ export const useLayoutStore = defineStore('layout', {
       this.saveToStorage();
     },
 
-    setShowStartupFailure(message) {
+
+    setShowStartupFailure(message, details = '') {
       this.initialized = false;
       this.initContent = stores.config().returnUrl ? '' : 'welcome';
       this.startupMessage = message;
+      this.startupFailureDetails = details
       this.showStartupFailureDialog = true;
       this.saveToStorage();
     },
@@ -499,7 +502,7 @@ export const useLayoutStore = defineStore('layout', {
     setShowAgreement() {
       this.initialized = false;
       this.initContent = 'welcome';
-      this.showPasswordChangeDialog = true;
+      this.showAgreementDialog = true;
       this.saveToStorage();
     },
 

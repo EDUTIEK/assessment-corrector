@@ -121,8 +121,14 @@ async function sendAgreement() {
   }
 }
 
+async function returnToBackend() {
+  layoutStore.showStartupFailureDialog = false;
+  window.location = stores.config().returnUrl;
+}
+
 async function sendLogout() {
   await apiStore.sendLogout();
+  layoutStore.showStartupFailureDialog = false;
   layoutStore.setShowWelcome();
 }
 
@@ -470,9 +476,16 @@ async function loadAssessments() {
           <v-alert type="warning" variant="text" color="#0000A0" >
             {{ layoutStore.startupMessage }}
           </v-alert>
+          <v-expansion-panels flat v-if="layoutStore.startupFailureDetails">
+            <v-expansion-panel
+                title="Details"
+                :text="layoutStore.startupFailureDetails"
+            >
+            </v-expansion-panel>
+          </v-expansion-panels>
         </v-card-text>
         <v-card-actions>
-          <v-btn v-show="showReturnButton" :href="stores.config().returnUrl">
+          <v-btn v-show="showReturnButton" @click="returnToBackend">
             <v-icon left icon="mdi-logout-variant"></v-icon>
             <span>{{ $t('allEnd') }}</span>
           </v-btn>
