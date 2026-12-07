@@ -21,7 +21,7 @@ export default class Change {
   static INSTANT_TYPES = [Change.TYPE_BULK_AUTHORIZE, Change.TYPE_REMOVE_OWN_AUTHORIZATION, Change.TYPE_REMOVE_FIRST_AUTHORIZATION];
   static STORED_TYPES = [Change.TYPE_COMMENT, Change.TYPE_POINTS, Change.TYPE_SUMMARY,
                           Change.TYPE_PREFERENCES, Change.TYPE_SNIPPETS, Change.TYPE_TEMPLATE];
-  static ALLOWED_TYPES = [...Change.INSTANT_TYPES, ...Change.STORED_TYPES]
+  static ALLOWED_TYPES = [...Change.INSTANT_TYPES, ...Change.STORED_TYPES];
 
   static buildChangeKey(type, key) {
     return type + '_' + key;
