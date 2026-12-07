@@ -867,6 +867,7 @@ export const useApiStore = defineStore('api', {
         this.setSending(false);
 
         await clearStartStores();
+        await clearAssessmentStores();
         return new ApiResult(true);
 
       } catch (error) {
