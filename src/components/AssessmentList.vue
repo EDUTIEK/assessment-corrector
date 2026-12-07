@@ -178,6 +178,17 @@ async function selectAssessment(assessment) {
       class="assessment-list"
       :aria-busy="apiStore.isLoading ? 'true' : undefined"
   >
+    <div class="assessment-list__toolbar">
+      <v-btn
+          class="assessment-list__refresh"
+          variant="outlined"
+          size="small"
+          @click="apiStore.loadAssessmentsFromBackend()"
+      >
+        {{ $t('allRefresh') }}
+      </v-btn>
+    </div>
+
     <v-data-table
         class="assessment-list__table"
         :headers="headers"
@@ -272,6 +283,12 @@ async function selectAssessment(assessment) {
   padding: 16px 16px 8px;
   background: rgb(var(--v-theme-surface));
   overflow: hidden;
+}
+
+.assessment-list__toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
 }
 
 .assessment-list__table {
