@@ -121,17 +121,6 @@ async function sendAgreement() {
   }
 }
 
-async function returnToBackend() {
-  layoutStore.showStartupFailureDialog = false;
-  window.location = stores.config().returnUrl;
-}
-
-async function sendLogout() {
-  await apiStore.sendLogout();
-  layoutStore.showStartupFailureDialog = false;
-  layoutStore.setShowWelcome();
-}
-
 async function sendPasswordRequest() {
   const result = await apiStore.sendPasswordRequest(email.value);
   passwordRequestSent.value = Date.now();
@@ -456,44 +445,11 @@ async function loadAssessments() {
             <v-btn type="submit" variant="flat" :disabled="!accepted" color="primary" :loading="agreementSending">
               <span>{{ $t('startupContentAgreementButton') }}</span>
             </v-btn>
-            <v-btn @click="sendLogout" :loading="apiStore.isSending && !agreementSending">
-              <span>{{ $t('startupContentLogout') }}</span>
+            <v-btn @click="apiStore.closeAndClear();" :loading="apiStore.isSending && !agreementSending">
+              <span>{{ $t('allLogout') }}</span>
             </v-btn>
           </v-card-actions>
         </v-form>
-      </v-card>
-    </v-dialog>
-
-    <!--
-      Startup Failure
-    -->
-    <v-dialog v-model="layoutStore.showStartupFailureDialog" persistent  max-width="60em">
-      <v-card>
-        <v-card-title>
-          {{ $t('startupContentFailureTitle') }}
-        </v-card-title>
-        <v-card-text>
-          <v-alert type="warning" variant="text" color="#0000A0" >
-            {{ layoutStore.startupMessage }}
-          </v-alert>
-          <v-expansion-panels flat v-if="layoutStore.startupFailureDetails">
-            <v-expansion-panel
-                title="Details"
-                :text="layoutStore.startupFailureDetails"
-            >
-            </v-expansion-panel>
-          </v-expansion-panels>
-        </v-card-text>
-        <v-card-actions>
-          <v-btn v-show="showReturnButton" @click="returnToBackend">
-            <v-icon left icon="mdi-logout-variant"></v-icon>
-            <span>{{ $t('allEnd') }}</span>
-          </v-btn>
-          <v-btn v-if="showLogoutButton" :loading="apiStore.isSending" @click="sendLogout">
-            <v-icon left icon="mdi-logout-variant"></v-icon>
-            <span>{{ $t('startupContentLogout') }}</span>
-          </v-btn>
-        </v-card-actions>
       </v-card>
     </v-dialog>
 

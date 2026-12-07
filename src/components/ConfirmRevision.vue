@@ -44,15 +44,11 @@ function cancel() {
 }
 
 async function setRevisedAndContinue() {
-
   await summariesStore.setOwnRevised(requireOtherRevision.value);
   if (await apiStore.saveChangesToBackend(true)) {
-    showConfirmation.value = false;
     apiStore.loadItemFromBackend(itemsStore.currentKey);
-  } else {
-    showConfirmation.value = false;
-    layoutStore.showSendFailure = true;
   }
+  showConfirmation.value = false;
 }
 
 </script>

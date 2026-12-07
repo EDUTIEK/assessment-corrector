@@ -1,6 +1,6 @@
 <script setup>
 import { clearAllStores, stores } from "@/store";
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import i18n from "@/plugins/i18n";
 import Item from "@/data/Item";
 
@@ -8,6 +8,8 @@ const apiStore = stores.api();
 const configStore = stores.config();
 const userStore = stores.user();
 const assessmentStore = stores.assessments();
+
+const closeDisabled = computed(() => apiStore.isLoading || apiStore.isSending);
 
 async function loadAssessments() {
   stores.layout().setShowAssessmentList();
@@ -19,25 +21,11 @@ async function loadItems() {
   apiStore.loadDataFromBackend();
 }
 
-async function returnToBackend() {
-  if (stores.changes().countChanges == 0 || await stores.api().saveChangesToBackend(true)) {
-    await clearAllStores();
-    window.location = configStore.returnUrl;
-  } else {
-    stores.layout().showSendFailure = true;
-  }
-}
-
-async function logout() {
-  await stores.api().sendLogout();
-  stores.layout().setShowWelcome();
-}
-
 </script>
 
 <template>
 
-  <v-btn v-if="configStore.returnUrl" :disabled="apiStore.isLoading || apiStore.isSending" @click="returnToBackend()">
+  <v-btn v-if="configStore.returnUrl" :disabled="closeDisabled" @click="apiStore.closeAndClear();">
     <v-icon left icon="mdi-logout-variant"></v-icon>
     <span>{{ $t('appMenuReturn') }}</span>
   </v-btn>
@@ -53,7 +41,7 @@ async function logout() {
       <v-list-item :disabled="!apiStore.assId" prepend-icon="mdi-file-edit-outline" :title="$t('appMenuTemplate')" @click="stores.layout().setShowTemplate();"></v-list-item>
       <v-divider></v-divider>
       <v-list-item v-if="assessmentStore.countAssessments > 1" :disabled="!apiStore.userId" prepend-icon="mdi-swap-horizontal" :title="$t('appMenuChangeAssessment')" @click="loadAssessments"></v-list-item>
-      <v-list-item :disabled="apiStore.isLoading || apiStore.isSending" prepend-icon="mdi-logout-variant" :title="$t('appMenuLogout')" @click="logout"></v-list-item>
+      <v-list-item :disabled="closeDisabled" prepend-icon="mdi-logout-variant" :title="$t('appMenuLogout')" @click="apiStore.closeAndClear();"></v-list-item>
     </v-list>
   </v-menu>
 

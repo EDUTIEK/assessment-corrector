@@ -50,11 +50,8 @@ export const useLayoutStore = defineStore('layout', {
       showAgreementDialog: false,         // show the dialog to accept the user agreement
       showPasswordCodeDialog: false,      // show the dialog to enter a password code
       showPasswordChangeDialog: false,    // show the dialog to change the password
-      showStartupFailureDialog: false,    // show the dialog with a startup failure
 
       // move to messages
-      startupFailureDetails: '',          // details shown in the startup failure dialog
-      showSendFailure: false,             // show a message about a sending failure
       showDataReplaceConfirmation: false, // show a confirmation that the stored data should be replaced by another task or user
       showItemReplaceConfirmation: false, // show a confirmation that the stored item should be replaced by another item
     }
@@ -468,16 +465,6 @@ export const useLayoutStore = defineStore('layout', {
       if (this.initContent != 'assessmentList' && this.initContent != 'itemList') {
         this.initialized = true;
       }
-      this.saveToStorage();
-    },
-
-
-    setShowStartupFailure(message, details = '') {
-      this.initialized = false;
-      this.initContent = stores.config().returnUrl ? '' : 'welcome';
-      this.startupMessage = message;
-      this.startupFailureDetails = details
-      this.showStartupFailureDialog = true;
       this.saveToStorage();
     },
 

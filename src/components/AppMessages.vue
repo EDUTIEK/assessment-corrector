@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import {stores} from "@/store";
 
+const configStore = stores.config();
 const messagesStore = stores.messages();
 
 const snackbar = ref(false);
@@ -54,6 +55,36 @@ const timeout = computed(() => messagesStore.feedbackAutoClose ? 5000 : -1);
       <span v-html="feedbackHtml"></span>
     </v-alert>
   </v-snackbar>
+
+  <v-dialog v-model="messagesStore.failureDialog" persistent  max-width="60em">
+    <v-card>
+      <v-card-title>
+        {{ $t('appMessagesFailureTitle') }}
+      </v-card-title>
+      <v-card-text>
+        <v-alert type="warning" variant="text" color="#0000A0" >
+          {{ messagesStore.failureMessage }}
+        </v-alert>
+        <v-expansion-panels flat v-if="messagesStore.failureDetails">
+          <v-expansion-panel
+              :title="$t('appMessagesFailureDetails')"
+              :text="messagesStore.failureDetails"
+          >
+          </v-expansion-panel>
+        </v-expansion-panels>
+      </v-card-text>
+      <v-card-actions>
+        <v-btn v-if ="messagesStore.failureFatal" @click="stores.api().closeAndClear()">
+          <v-icon left icon="mdi-logout-variant"></v-icon>
+          <span>{{ configStore.returnUrl ? $t('allEnd') : $t('allLogout') }}</span>
+        </v-btn>
+        <v-btn v-if ="!messagesStore.failureFatal" @click="messagesStore.failureDialog = false">
+          <v-icon left icon="mdi-close"></v-icon>
+          <span>{{ $t('allClose') }}</span>
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style scoped>

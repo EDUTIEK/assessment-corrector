@@ -15,8 +15,13 @@ const { t } = i18n.global;
 const showConfirmation = ref(false);
 
 async function setAuthorizedAndContinue() {
+  if (summariesStore.isOwnAuthorized) {
+    showConfirmation.value = false;
+    return; // nothing to do
+  }
 
-  if (!summariesStore.isOwnAuthorized && await apiStore.saveChangesToBackend(true)) {
+  // ensure everything is sent
+  if (await apiStore.saveChangesToBackend(true)) {
     if (essayStore.hasPdf && settingsStore.markingInPdf) {
       const item = stores.items().currentItem;
       const own = await essayStore.buildMarkedPdf('own');
@@ -32,13 +37,11 @@ async function setAuthorizedAndContinue() {
     }
   }
 
-  if (await apiStore.saveChangesToBackend(true)) {
-    showConfirmation.value = false;
+  // send the authorization
+  if (summariesStore.isOwnAuthorized && await apiStore.saveChangesToBackend(true)) {
     apiStore.loadItemFromBackend(itemsStore.currentKey);
-  } else {
-    showConfirmation.value = false;
-    stores.layout().showSendFailure = true;
   }
+  showConfirmation.value = false;
 }
 
 </script>
@@ -64,6 +67,7 @@ async function setAuthorizedAndContinue() {
         </v-card-text>
         <v-card-actions>
           <v-btn
+                :loading="apiStore.isSending"
                 :disabled="!summariesStore.isOwnValidForAuthorization"
                  @click="setAuthorizedAndContinue()">
             <v-icon left icon="mdi-check"></v-icon>

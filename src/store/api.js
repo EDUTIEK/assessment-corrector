@@ -393,11 +393,6 @@ export const useApiStore = defineStore('api', {
       // save the state
       await this.saveToStorage();
       await configStore.saveToStorage();
-      if (!configStore.backendUrl) {
-        await clearAllStores();
-        layoutStore.setShowStartupFailure(t('apiMissingBackendUrl'));
-        return;
-      }
 
       if (!this.userToken || !this.userId) {
         await clearAssessmentStores();
@@ -736,14 +731,15 @@ export const useApiStore = defineStore('api', {
         stores.layout().setShowLogin(t('apiMessageUnauthorized'));
       } else {
         console.log(error.response);
-        stores.layout().setShowStartupFailure(t('apiLoadingDataFailed'),
-          error?.response.data ?? error?.response.statusText ?? ''
+        stores.messages().showFailure(t('apiLoadingDataFailed'),
+          error?.response.data ?? error?.response.statusText ?? '',
+          true
           );
       }
     },
 
     /**
-     * Handle an error during the loading of data
+     * Handle an error during the sending of data
      */
     handleSendingError(error) {
       this.setSending(false);
@@ -751,6 +747,10 @@ export const useApiStore = defineStore('api', {
         stores.layout().setShowLogin(t('apiMessageUnauthorized'));
       } else {
         console.log(error.response);
+        stores.messages().showFailure(t('apiSendingDataFailed'),
+          error?.response.data ?? error?.response.statusText ?? '',
+          false
+        );
       }
     },
 
@@ -759,10 +759,10 @@ export const useApiStore = defineStore('api', {
      * Periodically send changes to the backend
      * Timer is set in initialisation
      *
-     * @param bool wait some seconds for a running sending to finish (if not called by timer)
-     * @return bool
+     * @param {bool} manual invocation
+     * @return {bool}
      */
-    async saveChangesToBackend() {
+    async saveChangesToBackend(manual) {
       const changesStore = stores.changes();
 
       if (changesStore.countChanges > 0) {
@@ -790,8 +790,10 @@ export const useApiStore = defineStore('api', {
             }
           }
           catch (error) {
-            console.error(error);
             this.setSending(false);
+            if (manual) {
+              this.handleSendingError(error);
+            }
             return false;
           }
           this.setSending(false);
@@ -826,6 +828,30 @@ export const useApiStore = defineStore('api', {
         stores.layout().setShowItem();
       }
     },
+
+    /**
+     * Close the correction and clear all data
+     * @param {bool}  don't ask if
+     */
+    async closeAndClear(forced) {
+
+      if (!forced && stores.changes().hasStoredChanges) {
+          // todo: ask, if unsaved changes should be deleted
+      }
+
+      this.clearAllIntervals(['api', 'assessment', 'item']);
+
+      if (stores.config().returnUrl) {
+        await clearAllStores();
+        window.location = stores.config().returnUrl;
+      } else {
+        this.sendLogout(); // don't wait
+        await clearAllStores();
+        await stores.config().loadFromConfig();
+        stores.layout().setShowWelcome();
+      }
+    },
+
 
     /**
      * Post a login request
@@ -867,7 +893,6 @@ export const useApiStore = defineStore('api', {
         this.setSending(false);
 
         await clearStartStores();
-        await clearAssessmentStores();
         return new ApiResult(true);
 
       } catch (error) {
