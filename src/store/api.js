@@ -18,6 +18,13 @@ import ChangeResponse from '@/data/ChangeReponse';
 const { t } = i18n.global;
 const sendInterval = 1000;      // time (ms) to wait for sending open savings to the backend
 
+function handleBeforeUnload(event) {
+  if (stores.changes().hasStoredChanges) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+}
+
 export const useApiStore = defineStore('api', {
 
   state: () => {
@@ -305,6 +312,8 @@ export const useApiStore = defineStore('api', {
      * Trigger a reload of all data if cookie values differ from the local store
      */
     async init() {
+      window.addEventListener('beforeunload', handleBeforeUnload);
+
       // get the opening parameters
       let newUserId = this.getParam('userId');
       let newUserToken = this.getParam('userToken');
@@ -869,6 +878,7 @@ export const useApiStore = defineStore('api', {
 
         if (stores.config().returnUrl) {
           await clearAllStores();
+          window.removeEventListener('beforeunload', handleBeforeUnload);
           window.location = stores.config().returnUrl;
         } else {
           this.sendLogout(); // don't wait
