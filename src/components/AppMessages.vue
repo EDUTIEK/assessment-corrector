@@ -65,7 +65,7 @@ const timeout = computed(() => messagesStore.feedbackAutoClose ? 5000 : -1);
         <v-alert type="warning" variant="text" color="#0000A0" >
           {{ messagesStore.failureMessage }}
         </v-alert>
-        <v-expansion-panels flat v-if="messagesStore.failureDetails">
+        <v-expansion-panels flat bg-color="blue-grey-lighten-5" v-if="messagesStore.failureDetails">
           <v-expansion-panel
               :title="$t('appMessagesDetails')"
               :text="messagesStore.failureDetails"
@@ -74,11 +74,7 @@ const timeout = computed(() => messagesStore.feedbackAutoClose ? 5000 : -1);
         </v-expansion-panels>
       </v-card-text>
       <v-card-actions>
-        <v-btn v-if ="messagesStore.failureFatal" @click="stores.api().closeAndClear()">
-          <v-icon left icon="mdi-logout-variant"></v-icon>
-          <span>{{ configStore.returnUrl ? $t('allEnd') : $t('allLogout') }}</span>
-        </v-btn>
-        <v-btn v-if ="!messagesStore.failureFatal" @click="messagesStore.failureDialog = false">
+        <v-btn v-if="messagesStore.failureAction" @click="messagesStore.failureDialog = false; messagesStore.failureAction()">
           <v-icon left icon="mdi-close"></v-icon>
           <span>{{ $t('allClose') }}</span>
         </v-btn>

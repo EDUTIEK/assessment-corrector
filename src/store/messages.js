@@ -16,7 +16,7 @@ export const useMessagesStore = defineStore('messages', {
       failureDialog: false,               // show a failure dialog
       failureMessage: '',                 // failure message
       failureDetails: '',                 // details of the failure
-      failureFatal: '',                    // failure is fatal (logout instead of message close)
+      failureAction: '',                  // function to be executed when closed
 
       confirmDialog: false,               // show a confirmation dialog
       confirmTitle: '',                   // confirmation message
@@ -57,12 +57,12 @@ export const useMessagesStore = defineStore('messages', {
 
     /**
      * Show a dialog with a failure message
-     * @param {bool} fatal logout with close button
+     * @param {closure|bool|null} action for the close button (false to hide)
      */
-    showFailure(message, details = '', fatal = false) {
+    showFailure(message, details = '', action= null) {
       this.failureMessage = message;
       this.failureDetails = details
-      this.failureFatal = fatal;
+      this.failureAction = action ?? function() {};
       this.failureDialog = true;
     },
 

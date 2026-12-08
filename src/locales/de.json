@@ -55,6 +55,7 @@
     "apiChangeAssessment": "Aufgabe wechseln",
     "apiChangeItem": "Abgabe wechseln",
     "apiConfirmDiscardOpenChanges": "Ihre letzten Änderungen wurden noch nicht übertragen. Möchten Sie fortsetzen und die Änderungen verwerfen?",
+    "apiAlreadyRunning": "Die Korrekturoberfläche ist bereits in einem anderen Browserfenster oder Tab geöffnet. Bitte schließen Sie dieses Fenster.",
     "apiCorrectionFile": "Korrektur",
     "apiCorrectionFiles": "Korrekturen",
     "apiLoginFailed": "Die Anmeldung ist aus unbekanntem Grund fehlgeschlagen.",

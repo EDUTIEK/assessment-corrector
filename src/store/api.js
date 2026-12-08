@@ -14,6 +14,7 @@ import Item from '@/data/Item';
 import Snippet from '@/data/Snippet';
 import ApiResult from '@/data/ApiResult';
 import ChangeResponse from '@/data/ChangeReponse';
+import { acquireInstanceLock } from '@/lib/InstanceLock';
 
 const { t } = i18n.global;
 const sendInterval = 1000;      // time (ms) to wait for sending open savings to the backend
@@ -312,6 +313,15 @@ export const useApiStore = defineStore('api', {
      * Trigger a reload of all data if cookie values differ from the local store
      */
     async init() {
+      const hasLock = await acquireInstanceLock();
+      if (!hasLock) {
+        stores.messages().showFailure(t('apiAlreadyRunning'),
+          '',
+          false
+        );
+        return;
+      }
+
       window.addEventListener('beforeunload', handleBeforeUnload);
 
       // get the opening parameters
@@ -742,7 +752,7 @@ export const useApiStore = defineStore('api', {
         console.log(error.response);
         stores.messages().showFailure(t('apiLoadingDataFailed'),
           error?.response.data ?? error?.response.statusText ?? '',
-          true
+          false // function(){this.closeAndClear(true)}.bind(this)
           );
       }
     },
@@ -757,8 +767,7 @@ export const useApiStore = defineStore('api', {
       } else {
         console.log(error.response);
         stores.messages().showFailure(t('apiSendingDataFailed'),
-          error?.response.data ?? error?.response.statusText ?? '',
-          false
+          error?.response.data ?? error?.response.statusText ?? ''
         );
       }
     },
