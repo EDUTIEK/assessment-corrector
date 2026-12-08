@@ -438,98 +438,24 @@ export const useApiStore = defineStore('api', {
         return;
       }
 
-      this.initAfterDetermination(newContext, newItem);
-    },
-
-    /**
-     * @returns {Promise<boolean>}
-     */
-    async initAfterDetermination(newContext, newItem) {
-
-      const changesStore = stores.changes();
-      await changesStore.loadFromStorage();
-
-      if (changesStore.countChanges > 0) {
-        if (newContext) {
-          console.log('init: open saving, new context');
-          await this.loadDataFromStorage();
-          stores.layout().initialized = false;
-          stores.layout().showDataReplaceConfirmation = true;
-          return false;
-        } else if (newItem) {
-          console.log('init: open saving, same context, new item');
-          await this.loadDataFromStorage();
-          stores.layout().initialized = false;
-          stores.layout().showItemReplaceConfirmation = true;
-          return false;
-        } else {
-          console.log('init: open saving, same context, same item');
-          await this.loadDataFromStorage();
-          return await this.initAfterKeepDataConfirmed();
-        }
-      } else {
-        console.log('init: no open saving');
-        return await this.initAfterReplaceDataConfirmed();
+      // try once to save the open changes
+      if (stores.changes().countChanges > 0 && !newContext && !newItem) {
+        await this.loadDataFromStorage();
+        await this.loadItemFromStorage(this.itemKey);
+        await this.sendChangesToBackend();
       }
-    },
 
-
-    /**
-     * init after the replacement of all data is confirmed
-     * @returns {Promise<boolean>}
-     */
-    async initAfterReplaceDataConfirmed() {
-      console.log('initAfterReplaceDataConfirmed');
       await clearAssessmentStores();
-      await this.saveToStorage();
-      stores.layout().showDataReplaceConfirmation = false;
-      stores.layout().showItemReplaceConfirmation = false;
 
       if (await this.loadDataFromBackend() && this.loadItemFromBackend(this.itemKey)) {
-        this.finishInitialisation();
-        return true;
-      }
-      return false;
-    },
-
-    /**
-     * Init after the keeping the data of the item with open sendings
-     * - Load the basic assessment data from the backend to get a current list of items
-     * - If the item with open sendings is not in the list, add it afterward
-     *
-     * @returns {Promise<boolean>}
-     */
-    async initAfterKeepDataConfirmed() {
-      console.log('initAfterKeepDataConfirmed');
-      stores.layout().showDataReplaceConfirmation = false;
-      stores.layout().showItemReplaceConfirmation = false;
-
-      this.itemKey = localStorage.getItem('xlasCorrectorItemKey');
-      await this.loadItemFromStorage(this.itemKey);
-      const item = stores.items().getItem(this.itemKey);
-
-      if (await this.loadDataFromBackend()) {
-        await stores.items().saveItem(item);
-        await this.loadItemFromStorage(this.itemKey);
-        this.finishInitialisation();
-        return true;
-      }
-      return false;
-    },
-
-    /**
-     * Finish the initialization
-     * set config-dependent layout states
-     */
-    finishInitialisation() {
-
-      if (stores.summaries().isOneAuthorized) {
-        stores.comments().setShowOtherCorrections(true);
-      }
-      if (this.itemKey && this.itemByLink) {
-        stores.layout().setShowItem();
-      } else {
-        stores.layout().finishInitialisation();
+        if (stores.summaries().isOneAuthorized) {
+          stores.comments().setShowOtherCorrections(true);
+        }
+        if (this.itemKey && this.itemByLink) {
+          stores.layout().setShowItem();
+        } else {
+          stores.layout().finishInitialisation();
+        }
       }
     },
 

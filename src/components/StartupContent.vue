@@ -25,8 +25,6 @@ const showPassword = ref(false);
 const showNewPassword = ref(false);
 
 const showAppBar = computed(() => !layoutStore.isWelcomeShown);
-const showReturnButton = computed(() => !!stores.config().returnUrl);
-const showLogoutButton = computed(() => !stores.config().returnUrl && apiStore.userId);
 
 const disableSendPasswordRequest = ref(false);
 let disableSendPasswordRequestTimer = null;
@@ -453,61 +451,6 @@ async function loadAssessments() {
       </v-card>
     </v-dialog>
 
-    <!--
-       Data replace confirmation
-    -->
-    <v-dialog v-model="layoutStore.showDataReplaceConfirmation" persistent  max-width="60em">
-      <v-card>
-        <v-card-text>
-          <p>{{ $t('startupContentDataReplaceInfo1') }}</p>
-          <p><strong>{{ stores.tasks().currentTitle }}: {{
-              stores.items().getItem(apiStore.storedItemKey,
-                  { key: 0, title: 'Unbekannt' }).title
-            }}</strong></p>
-          <p>{{ $t('startupContentDataReplaceInfo2') }}</p>
-        </v-card-text>
-        <v-card-actions>
-          <v-btn @click="apiStore.initAfterReplaceDataConfirmed">
-            <v-icon left icon="mdi-reload"></v-icon>
-            <span>{{ $t('startupContentDeleteAndLoad') }}</span>
-          </v-btn>
-          <v-btn v-show="showReturnButton" :href="stores.config().returnUrl">
-            <v-icon left icon="mdi-logout-variant"></v-icon>
-            <span>{{ $t('allCancel') }}</span>
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-
-    <!--
-      Item replace confirmation
-    -->
-    <v-dialog v-model="layoutStore.showItemReplaceConfirmation" persistent  max-width="60em">
-      <v-card>
-        <v-card-text>
-          <p>{{ $t('startupContentItemReplaceInfo1') }}</p>
-          <p><strong>{{ stores.tasks().currentTitle }}: {{
-              stores.items().getItem(apiStore.storedItemKey,
-                  { key: 0, title: 'Unbekannt' }).title
-            }}</strong></p>
-          <p>{{ $t('startupContentItemReplaceInfo2') }}</p>
-        </v-card-text>
-        <v-card-actions>
-          <v-btn @click="apiStore.initAfterKeepDataConfirmed">
-            <v-icon left icon="mdi-pencil-outline"></v-icon>
-            <span>{{ $t('startupContentKeepLocalData') }}</span>
-          </v-btn>
-          <v-btn @click="apiStore.initAfterReplaceDataConfirmed">
-            <v-icon left icon="mdi-trash-can-outline"></v-icon>
-            <span>{{ $t('startupContentDeleteLocalData') }}</span>
-          </v-btn>
-          <v-btn v-show="showReturnButton" :href="stores.config().returnUrl">
-            <v-icon left icon="mdi-logout-variant"></v-icon>
-            <span>{{ $t('allCancel') }}</span>
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
   </v-main>
 </template>
 
