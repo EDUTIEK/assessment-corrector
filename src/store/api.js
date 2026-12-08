@@ -762,7 +762,7 @@ export const useApiStore = defineStore('api', {
      * @param {bool} manual invocation
      * @return {bool}
      */
-    async saveChangesToBackend(manual) {
+    async sendChangesToBackend(manual) {
       const changesStore = stores.changes();
 
       if (changesStore.countChanges > 0) {
@@ -819,19 +819,35 @@ export const useApiStore = defineStore('api', {
     },
 
     async selectItem(newKey) {
-      let success = true;
-      if (newKey !== this.itemKey) {
-        this.itemKey = newKey;
-        success = await this.initAfterDetermination(false, true);
-      }
-      if (success) {
+      if (newKey == this.itemKey) {
         stores.layout().setShowItem();
+        return;
+      }
+
+      const action = async function() {
+        await this.loadItemFromBackend(newKey); // will clear the changes store
+        if (stores.summaries().isOneAuthorized) {
+          stores.comments().setShowOtherCorrections(true);
+        }
+        stores.layout().setShowItem();
+
+      }.bind(this);
+
+      if (await stores.api().sendChangesToBackend()) {
+        action();
+      } else {
+        stores.messages().showConfirm(
+          t('apiChangeItem'),
+          t('apiConfirmDiscardOpenChanges'),
+          stores.items().currentItem?.title,
+          action
+        );
       }
     },
 
     /**
      * Close the correction and clear all data
-     * @param {bool}  don't ask if
+     * @param {bool}  don't ask if open changes exist
      */
     async closeAndClear(forced) {
 
@@ -1268,7 +1284,7 @@ export const useApiStore = defineStore('api', {
 
 
     setApiIntervals() {
-      this.setInterval('api', 'apiStore.saveChangesToBackend', this.saveChangesToBackend, sendInterval);
+      this.setInterval('api', 'apiStore.sendChangesToBackend', this.sendChangesToBackend, sendInterval);
     },
 
     /**

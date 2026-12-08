@@ -45,7 +45,7 @@ function cancel() {
 
 async function setRevisedAndContinue() {
   await summariesStore.setOwnRevised(requireOtherRevision.value);
-  if (await apiStore.saveChangesToBackend(true)) {
+  if (await apiStore.sendChangesToBackend(true)) {
     apiStore.loadItemFromBackend(itemsStore.currentKey);
   }
   showConfirmation.value = false;

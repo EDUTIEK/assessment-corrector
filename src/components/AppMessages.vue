@@ -104,7 +104,7 @@ const timeout = computed(() => messagesStore.feedbackAutoClose ? 5000 : -1);
         </v-expansion-panels>
       </v-card-text>
       <v-card-actions>
-        <v-btn v-if ="messagesStore.confirmAction" @click="messagesStore.confirmAction()">
+        <v-btn v-if ="messagesStore.confirmAction" @click="messagesStore.confirmDialog = false; messagesStore.confirmAction()">
           <span>{{ $t('allContinue') }}</span>
         </v-btn>
         <v-btn @click="messagesStore.confirmDialog = false">

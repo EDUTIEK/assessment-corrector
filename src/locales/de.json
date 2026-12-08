@@ -52,6 +52,7 @@
     "allSummary": "Gutachten",
     "allUnset": "Entfernen",
     "allUpload": "Hochladen",
+    "apiChangeItem": "Abgabe wechseln",
     "apiConfirmDiscardOpenChanges": "Ihre letzten Änderungen wurden noch nicht übertragen. Möchten Sie fortsetzen und die Änderungen verwerfen?",
     "apiCorrectionFile": "Korrektur",
     "apiCorrectionFiles": "Korrekturen",

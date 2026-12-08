@@ -324,18 +324,6 @@ export const useItemsStore = defineStore('items', {
     },
 
     /**
-     * Change to a new item
-     * @param string {newKey}
-     */
-    async changeItem(newKey) {
-      if (newKey && !stores.api().isLoading) {
-        if (await stores.api().saveChangesToBackend(true)) {
-          await stores.api().loadItemFromBackend(newKey);
-        }
-      }
-    },
-
-    /**
      * Set the correction status of the current item
      * @param status
      */

@@ -21,7 +21,7 @@ async function setAuthorizedAndContinue() {
   }
 
   // ensure everything is sent
-  if (await apiStore.saveChangesToBackend(true)) {
+  if (await apiStore.sendChangesToBackend(true)) {
     if (essayStore.hasPdf && settingsStore.markingInPdf) {
       const item = stores.items().currentItem;
       const own = await essayStore.buildMarkedPdf('own');
@@ -38,7 +38,7 @@ async function setAuthorizedAndContinue() {
   }
 
   // send the authorization
-  if (summariesStore.isOwnAuthorized && await apiStore.saveChangesToBackend(true)) {
+  if (summariesStore.isOwnAuthorized && await apiStore.sendChangesToBackend(true)) {
     apiStore.loadItemFromBackend(itemsStore.currentKey);
   }
   showConfirmation.value = false;

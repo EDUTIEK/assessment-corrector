@@ -16,7 +16,7 @@ function isSending() {
 <template>
   <v-list tabindex="-1">
     <v-list-item aria-role="button" class="app-navigation-item" tabindex="0"
-                 @click="apiStore.saveChangesToBackend(true)"
+                 @click="apiStore.sendChangesToBackend(true)"
                  :disabled="isSent()"
                  :aria-label="isSending() ? $t('SendingStatusSending') : (isSent() ? $t('SendingStatusSent') : $t('SendingStatusSend'))"
                  :title="isSending() ? $t('SendingStatusSending') : (isSent() ? $t('SendingStatusSent') : $t('SendingStatusSend'))"
