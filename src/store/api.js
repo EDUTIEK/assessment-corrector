@@ -835,20 +835,30 @@ export const useApiStore = defineStore('api', {
      */
     async closeAndClear(forced) {
 
+      const action = async function() {
+        this.clearAllIntervals(['api', 'assessment', 'item']);
+
+        if (stores.config().returnUrl) {
+          await clearAllStores();
+          window.location = stores.config().returnUrl;
+        } else {
+          this.sendLogout(); // don't wait
+          await clearAllStores();
+          await stores.config().loadFromConfig();
+          stores.layout().setShowWelcome();
+        }
+      }.bind(this);
+
       if (!forced && stores.changes().hasStoredChanges) {
-          // todo: ask, if unsaved changes should be deleted
+          stores.messages().showConfirm(
+            stores.config().returnUrl ? t('allCloseCorrection') : t('allLogout'),
+            t('apiConfirmDiscardOpenChanges'),
+        stores.items().currentItem?.title,
+            action
+          );
       }
-
-      this.clearAllIntervals(['api', 'assessment', 'item']);
-
-      if (stores.config().returnUrl) {
-        await clearAllStores();
-        window.location = stores.config().returnUrl;
-      } else {
-        this.sendLogout(); // don't wait
-        await clearAllStores();
-        await stores.config().loadFromConfig();
-        stores.layout().setShowWelcome();
+      else {
+        action();
       }
     },
 

@@ -67,7 +67,7 @@ const timeout = computed(() => messagesStore.feedbackAutoClose ? 5000 : -1);
         </v-alert>
         <v-expansion-panels flat v-if="messagesStore.failureDetails">
           <v-expansion-panel
-              :title="$t('appMessagesFailureDetails')"
+              :title="$t('appMessagesDetails')"
               :text="messagesStore.failureDetails"
           >
           </v-expansion-panel>
@@ -85,6 +85,35 @@ const timeout = computed(() => messagesStore.feedbackAutoClose ? 5000 : -1);
       </v-card-actions>
     </v-card>
   </v-dialog>
+
+  <v-dialog v-model="messagesStore.confirmDialog" persistent  max-width="60em">
+    <v-card>
+      <v-card-title>
+        {{ messagesStore.confirmTitle }}
+      </v-card-title>
+      <v-card-text>
+        <v-alert icon="mdi-help-circle" type="warning" variant="text" color="#0000A0" >
+          {{ messagesStore.confirmMessage }}
+        </v-alert>
+        <v-expansion-panels flat bg-color="blue-grey-lighten-5" v-if="messagesStore.confirmDetails">
+          <v-expansion-panel
+              :title="$t('appMessagesDetails')"
+              :text="messagesStore.confirmDetails"
+          >
+          </v-expansion-panel>
+        </v-expansion-panels>
+      </v-card-text>
+      <v-card-actions>
+        <v-btn v-if ="messagesStore.confirmAction" @click="messagesStore.confirmAction()">
+          <span>{{ $t('allContinue') }}</span>
+        </v-btn>
+        <v-btn @click="messagesStore.confirmDialog = false">
+          <span>{{ $t('allCancel') }}</span>
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
 </template>
 
 <style scoped>
