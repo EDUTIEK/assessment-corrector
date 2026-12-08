@@ -803,18 +803,31 @@ export const useApiStore = defineStore('api', {
     },
 
     async selectAssessment(assId, contextId) {
+      if (assId == this.assId && contextId == this.contextId) {
+        stores.layout().setShowItemList();
+        return;
+      }
 
-      let success;
-      if (assId != this.assId || contextId != this.contextId) {
+      const action = async function() {
         this.assId = assId;
         this.contextId = contextId;
         this.itemKey = '';
-        success = this.initAfterDetermination(true, true);
-      } else {
-        success = this.initAfterDetermination(false, false);
-      }
-      if (success) {
+
+        await clearAssessmentStores();
+        await this.saveToStorage();
+        await this.loadDataFromBackend();
         stores.layout().setShowItemList();
+      }.bind(this)
+
+      if (await stores.api().sendChangesToBackend()) {
+        action();
+      } else {
+        stores.messages().showConfirm(
+          t('apiChangeAssessment'),
+          t('apiConfirmDiscardOpenChanges'),
+          stores.items().currentItem?.title,
+          action
+        );
       }
     },
 
@@ -847,7 +860,7 @@ export const useApiStore = defineStore('api', {
 
     /**
      * Close the correction and clear all data
-     * @param {bool}  don't ask if open changes exist
+     * @param {bool} forced  don't ask if open changes exist
      */
     async closeAndClear(forced) {
 
