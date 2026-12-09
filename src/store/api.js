@@ -41,6 +41,7 @@ export const useApiStore = defineStore('api', {
 
       // not saved
       itemByLink: false,                  // item is selected by link
+      storedItemKey: '',                  // key of the item that was stored in the last session
       intervals: {
         api: {},                          // list of all registered timer intervals for the api
         assessment: {},                   // list of all registered timer intervals for assessment data, indexed by their name
@@ -58,8 +59,6 @@ export const useApiStore = defineStore('api', {
 
     isLoading: state => state.lastLoadingTry > 0,
     isSending: state => state.lastSendingTry > 0,
-
-    storedItemKey: state => localStorage.getItem('xlasCorrectorItemKey'),
 
     getRequestConfig(state) {
 
@@ -324,6 +323,15 @@ export const useApiStore = defineStore('api', {
 
       window.addEventListener('beforeunload', handleBeforeUnload);
 
+      const configStore = stores.config();
+      const changesStore = stores.changes();
+      const layoutStore = stores.layout();
+
+      await configStore.loadFromConfig();
+      await configStore.loadFromStorage();
+      await changesStore.loadFromStorage();
+      await layoutStore.loadFromStorage();
+
       // get the opening parameters
       let newUserId = this.getParam('userId');
       let newUserToken = this.getParam('userToken');
@@ -335,13 +343,6 @@ export const useApiStore = defineStore('api', {
       let newContext = false;
       let newItem = false;
 
-      const configStore = stores.config();
-      const layoutStore = stores.layout();
-
-      await configStore.loadFromConfig();
-      await configStore.loadFromStorage();
-      await layoutStore.loadFromStorage();
-
       // take values formerly stored
       this.userId = localStorage.getItem('xlasCorrectorUserId') ?? '';
       this.assId = localStorage.getItem('xlasCorrectorAssId') ?? '';
@@ -351,9 +352,11 @@ export const useApiStore = defineStore('api', {
       this.userToken = localStorage.getItem('xlasCorrectorUserToken') ?? '';
       this.timeOffset = Math.floor(localStorage.getItem('xlasCorrectorTimeOffset') ?? 0);
 
+      // remember the stored item key for initAssessments()
+      this.storedItemKey = this.itemKey;
+
       // handle a password change request
       if (query == 'password') {
-        console.log('show password');
         layoutStore.setShowWelcome();
         layoutStore.showPasswordCodeDialog = true;
         return;
@@ -369,58 +372,33 @@ export const useApiStore = defineStore('api', {
         newWriterId = parts[4] ?? null;
       }
 
-      // these values need a reload of the assessment data
-      if (newUserId !== null && newUserId != this.userId) {
-        this.userId = newUserId;
-        this.userToken = '';
-        newContext = true;
-      }
-      if (newAsAdmin !== null && newAsAdmin != this.asAdmin) {
-        this.asAdmin = newAsAdmin
-        newContext = true;
-      }
-      if (newAssId !== null && newAssId != this.assId) {
-        this.assId = newAssId;
-        newContext = true;
-      }
-      if (newContextId !== null &&  newContextId != this.contextId) {
-        this.contextId = newContextId;
-        newContext = true;
-      }
+      // apply the new parameters
+      this.userId = newUserId ?? this.userId;
+      this.userToken = newUserToken ?? (newUserId ? '' : this.userToken);
+      this.asAdmin = newAsAdmin ?? this.asAdmin;
+      this.assId = newAssId ?? this.assId;
+      this.contextId = newContextId ?? this.contextId;
 
-      // these values need a reload of the item
       if (newTaskId !== null && newWriterId !== null) {
         this.itemKey = Item.buildKey(newTaskId, newWriterId);
         this.itemByLink = true;
-        newItem = true;
       }
-      if (!this.itemKey) {
-        newItem = true;
-      }
-
-      // these values can be changed without data or item reload
-      if (newBackendUrl!== null && newBackendUrl != configStore.backendUrl) {
+      if (newBackendUrl !== null) {
         configStore.applyData({ backendUrl: newBackendUrl });
       }
-      if (newReturnUrl!== null && newReturnUrl != configStore.returnUrl) {
+      if (newReturnUrl !== null) {
         configStore.applyData({ returnUrl: newReturnUrl });
       }
-      if (newUserToken !== null && newUserToken != this.userToken) {
-        this.userToken = newUserToken;
-      }
-
-      // save the state
       await this.saveToStorage();
       await configStore.saveToStorage();
 
-      if (!this.userToken || !this.userId) {
-        await clearAssessmentStores();
+
+      if (!this.userId || !this.userToken || !await this.sendAlive()) {
         layoutStore.setShowWelcome();
         return;
       }
 
       await stores.user().loadFromStorage();
-      await stores.assessments().loadFromStorage();
 
       if (stores.user().hasToAccept) {
         layoutStore.setShowAgreement();
@@ -432,32 +410,53 @@ export const useApiStore = defineStore('api', {
         return;
       }
 
+      this.initAssessments(true);
+    },
+
+    /**
+     * Initialize the data of assessments
+     *
+     * @param {bool} direct directly called from init, e.g. after a reload
+     */
+    async initAssessments(direct = false) {
+
+      // try once to save the open changes
+      if (stores.changes().hasStoredChanges) {
+        const key = this.itemKey;
+        await this.loadDataFromStorage();
+        await this.loadItemFromStorage(this.storedItemKey);
+        await this.sendChangesToBackend();
+        this.itemKey = key;
+      }
+
+      await clearAssessmentStores();
+      await this.loadAssessmentsFromBackend();
+
       if (!this.assId || !this.contextId) {
-        await clearAssessmentStores();
+        this.assId = stores.assessments().firstAssessment?.ass_id ?? '';
+        this.contextId = stores.assessments().firstAssessment?.contextId ?? '';
+      }
+
+      if (!this.assId && !this.contextId) {
         layoutStore.setShowAssessmentList();
         return;
       }
 
-      // try once to save the open changes
-      if (stores.changes().countChanges > 0 && !newContext && !newItem) {
-        await this.loadDataFromStorage();
-        await this.loadItemFromStorage(this.itemKey);
-        await this.sendChangesToBackend();
+      await this.loadDataFromBackend();
+
+      if (this.itemKey && (this.itemByLink || direct)) {
+        await this.loadItemFromBackend(this.itemKey);
+        this.selectItem(this.itemKey);
       }
 
-      await clearAssessmentStores();
-
-      if (await this.loadDataFromBackend() && this.loadItemFromBackend(this.itemKey)) {
-        if (stores.summaries().isOneAuthorized) {
-          stores.comments().setShowOtherCorrections(true);
-        }
-        if (this.itemKey && this.itemByLink) {
-          stores.layout().setShowItem();
-        } else {
-          stores.layout().finishInitialisation();
-        }
+      if (stores.assessments.countAssessments == 1) {
+        this.selectAssessment(this.assId, this.contextId);
+        return;
       }
+
+      layoutStore.setShowAssessmentList();
     },
+
 
     /**
      * Get an opening parameter value (null if not set)
@@ -833,6 +832,22 @@ export const useApiStore = defineStore('api', {
       }
       else {
         action();
+      }
+    },
+
+    /**
+     * Send an alive message
+     */
+    async sendAlive() {
+      try {
+        this.setSending(true);
+        const response = await this.request('put', '/corrector/start/alive');
+        this.setSending(false);
+        return true;
+
+      } catch (error) {
+        this.setSending(false);
+        return false;
       }
     },
 
