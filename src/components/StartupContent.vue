@@ -97,7 +97,8 @@ async function sendLogin() {
     } else if (stores.user().hasToChangePassword) {
       showPasswordChange();
     } else {
-      loadAssessments();
+      hideDialogs();
+      apiStore.initAuthentified();
     }
   } else {
     layoutStore.startupMessage = formatMessage(result.message);
@@ -113,7 +114,8 @@ async function sendAgreement() {
       if (stores.user().hasToChangePassword) {
         showPasswordChange();
       } else {
-        loadAssessments();
+        hideDialogs();
+        apiStore.initAuthentified();
       }
     }
   }
@@ -158,26 +160,6 @@ async function sendPasswordChange() {
   } else {
     layoutStore.startupMessage = formatMessage(result.message);
   }
-}
-
-async function loadAssessments() {
-  hideDialogs();
-  await apiStore.loadAssessmentsFromBackend();
-  for (const key in stores.assessments().assessments) {
-    const assessment = stores.assessments().assessments[key];
-    if (stores.assessments().countAssessments == 1
-        || (assessment.ass_id == apiStore.assId && assessment.context_id == apiStore.contextId)
-    ) {
-      await apiStore.selectAssessment(assessment.ass_id, assessment.context_id);
-      if (apiStore.itemKey && apiStore.itemByLink) {
-        layoutStore.setShowItem();
-      } else {
-        layoutStore.setShowItemList();
-      }
-      return;
-    }
-  }
-  layoutStore.setShowAssessmentList();
 }
 
 </script>

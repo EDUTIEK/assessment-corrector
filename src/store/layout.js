@@ -15,7 +15,7 @@ export const useLayoutStore = defineStore('layout', {
   state: () => {
     return {
       // saved in storage
-      initContent: '',                    // welcome|assessmentList|itemList/template
+      initContent: '',                    // welcome|assessmentList|itemList|template
       expandedColumn: 'none',             // left|right|none
       leftContent: 'essay',               // instructions|instructionsPdf|solution|solutionPdf|resources|essay|correction
       rightContent: 'marking',            // summary|marking|correction
@@ -65,6 +65,7 @@ export const useLayoutStore = defineStore('layout', {
     isAssessmentListShown: state => state.initContent == 'assessmentList',
     isItemListShown: state => state.initContent == 'itemList',
     isTemplateShown: state => state.initContent == 'template',
+    isItemShown: state => state.initContent == '',
 
     isLeftExpanded: state => state.expandedColumn == 'left',
     isRightExpanded: state => state.expandedColumn == 'right',
@@ -250,6 +251,10 @@ export const useLayoutStore = defineStore('layout', {
         }
       }
       this.expandedColumn = 'none';
+
+      if (stores.summaries().isOneAuthorized) {
+        stores.comments().setShowOtherCorrections(true);
+      }
       this.saveToStorage();
     },
 
