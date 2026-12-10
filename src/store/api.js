@@ -676,7 +676,7 @@ export const useApiStore = defineStore('api', {
         console.log(error.response);
         stores.messages().showFailure(t('apiLoadingDataFailed'),
           error?.response.data ?? error?.response.statusText ?? '',
-          false // function(){this.closeAndClear(true)}.bind(this)
+          function(){ window.location.reload(); }.bind(this)
           );
       }
     },
@@ -842,7 +842,7 @@ export const useApiStore = defineStore('api', {
         return true;
 
       } catch (error) {
-        this.setSending(false);
+        this.handleLoadingError();
         return false;
       }
     },
