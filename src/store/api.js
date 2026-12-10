@@ -2,12 +2,10 @@
  * API Store
  * Handles the communication with the backend
  */
-import { clearAllStores, clearAssessmentStores, clearStartStores, stores } from "@/store";
-import {defineStore} from 'pinia';
+import { clearAllStores, clearAssessmentStores, stores } from "@/store";
+import { defineStore } from 'pinia';
 import axios from 'axios';
-import Cookies from 'js-cookie';
 import i18n from "@/plugins/i18n";
-import md5 from 'md5';
 import Change from '@/data/Change';
 import Correction from '@/data/Correction';
 import Item from '@/data/Item';
@@ -388,30 +386,28 @@ export const useApiStore = defineStore('api', {
       if (newReturnUrl) {
         configStore.applyData({ returnUrl: newReturnUrl });
       }
-
       await this.saveToStorage();
       await configStore.saveToStorage();
 
+      // check authentication
       if (!this.userId || !this.userToken) {
         layoutStore.setShowWelcome();
         return;
       }
-
+      if (!await this.sendAlive()) {
+        layoutStore.setShowLogin();
+        return;
+      }
       if (userStore.hasToAccept) {
         layoutStore.setShowAgreement();
         return;
       }
-
       if (stores.user().hasToChangePassword) {
         layoutStore.setShowPasswordChange();
         return;
       }
 
-      if (!await this.sendAlive()) {
-        layoutStore.setShowLogin();
-        return;
-      }
-
+      // user is already authentified
       this.resendChanges = true;
       this.initAuthentified();
     },
@@ -891,8 +887,6 @@ export const useApiStore = defineStore('api', {
         this.setSending(true);
         const response = await this.request('put', '/corrector/start/logout');
         this.setSending(false);
-
-        await clearStartStores();
         return new ApiResult(true);
 
       } catch (error) {

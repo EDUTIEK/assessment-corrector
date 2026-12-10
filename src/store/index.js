@@ -66,13 +66,6 @@ async function clearStores(stores) {
 }
 
 /**
- * Clear all data of the start related stores
- */
-export async function clearStartStores() {
-    await clearStores(startStores);
-}
-
-/**
  * Clear all data of the assessments related stores
  */
 export async function clearAssessmentStores() {

@@ -1,7 +1,7 @@
 <script setup>
-import {ref, computed, watch} from "vue";
+import { computed, ref, watch } from "vue";
 import i18n from "@/plugins/i18n";
-import { clearStartStores, stores } from "@/store";
+import { stores } from "@/store";
 import Welcome from "@/components/Welcome.vue";
 import AssessmentList from "@/components/AssessmentList.vue";
 import SummaryTemplate from '@/components/SummaryTemplate.vue';
@@ -135,7 +135,6 @@ async function sendPasswordRequest() {
 }
 
 async function sendPasswordCode() {
-  await clearStartStores();
   const result = await apiStore.sendPasswordCode(login.value, code.value);
   if (result.ok) {
     hideDialogs();
@@ -154,7 +153,6 @@ async function sendPasswordChange() {
     showPassword.value = false;
     showNewPassword.value = false;
     await stores.user().setPasswordChanged();
-    await stores.api().sendLogout();
     showLogin();
     layoutStore.startupMessage = t('startupContentPasswordChanged');
   } else {

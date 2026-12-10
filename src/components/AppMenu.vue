@@ -1,8 +1,6 @@
 <script setup>
-import { clearAllStores, stores } from "@/store";
-import { computed, nextTick, ref } from 'vue';
-import i18n from "@/plugins/i18n";
-import Item from "@/data/Item";
+import { stores } from "@/store";
+import { computed } from 'vue';
 
 const apiStore = stores.api();
 const configStore = stores.config();
