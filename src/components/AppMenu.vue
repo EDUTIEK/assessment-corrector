@@ -39,7 +39,7 @@ async function loadItems() {
       <v-list-item :disabled="!apiStore.assId" prepend-icon="mdi-file-edit-outline" :title="$t('appMenuTemplate')" @click="stores.layout().setShowTemplate();"></v-list-item>
       <v-divider></v-divider>
       <v-list-item v-if="assessmentStore.countAssessments > 1" :disabled="!apiStore.userId" prepend-icon="mdi-swap-horizontal" :title="$t('appMenuChangeAssessment')" @click="loadAssessments"></v-list-item>
-      <v-list-item :disabled="closeDisabled" prepend-icon="mdi-logout-variant" :title="$t('appMenuLogout')" @click="apiStore.closeAndClear();"></v-list-item>
+      <v-list-item prepend-icon="mdi-logout-variant" :title="$t('appMenuLogout')" @click="apiStore.closeAndClear();"></v-list-item>
     </v-list>
   </v-menu>
 
