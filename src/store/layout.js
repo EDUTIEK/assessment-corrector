@@ -474,15 +474,9 @@ export const useLayoutStore = defineStore('layout', {
       this.saveToStorage();
     },
 
-    setShowWelcome() {
-      this.initialized = false;
-      this.initContent = 'welcome';
-      this.saveToStorage();
-    },
 
     setShowLogin(message) {
       this.initialized = false;
-      this.initContent = 'welcome';
       this.startupMessage = message;
       this.showLoginDialog = true;
       this.saveToStorage();
@@ -490,15 +484,19 @@ export const useLayoutStore = defineStore('layout', {
 
     setShowAgreement() {
       this.initialized = false;
-      this.initContent = 'welcome';
       this.showAgreementDialog = true;
       this.saveToStorage();
     },
 
     setShowPasswordChange() {
       this.initialized = false;
-      this.initContent = 'welcome';
       this.showPasswordChangeDialog = true;
+      this.saveToStorage();
+    },
+
+    setShowWelcome() {
+      this.initialized = false;
+      this.initContent = 'welcome';
       this.saveToStorage();
     },
 
