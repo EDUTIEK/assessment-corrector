@@ -696,25 +696,22 @@ export const useApiStore = defineStore('api', {
      */
     handleSendingError(error) {
       this.setSending(false);
-      if (error.response?.status === 401 && !stores.config().returnUrl) {
+      if (error.status == 401 && !stores.config().returnUrl) {
         stores.layout().setShowLogin(t('apiMessageUnauthorized'));
       } else {
-        console.log(error.response);
-        stores.messages().showFailure(t('apiSendingDataFailed'),
-          error?.response.data ?? error?.response.statusText ?? ''
-        );
+        stores.messages().showFeedback('error', t('apiSendingDataFailed'));
       }
     },
 
 
     /**
      * Periodically send changes to the backend
-     * Timer is set in initialisation
+     * Timer is set in initialization
      *
-     * @param {bool} manual invocation
+     * @param {bool} handle_error
      * @return {bool}
      */
-    async sendChangesToBackend(manual) {
+    async sendChangesToBackend(handle_error) {
       const changesStore = stores.changes();
 
       if (changesStore.countChanges > 0) {
@@ -743,7 +740,7 @@ export const useApiStore = defineStore('api', {
           }
           catch (error) {
             this.setSending(false);
-            if (manual) {
+            if (handle_error) {
               this.handleSendingError(error);
             }
             return false;
@@ -804,9 +801,9 @@ export const useApiStore = defineStore('api', {
         }
       }.bind(this);
 
-      if (await stores.api().sendChangesToBackend()) {
+      if (await stores.api().sendChangesToBackend(true)) {
         action();
-      } else {
+      } else if (!stores.layout().isLoginShown) {
         stores.messages().showConfirm(
           t('apiChangeItem'),
           t('apiConfirmDiscardOpenChanges'),

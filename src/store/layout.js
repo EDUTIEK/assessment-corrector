@@ -66,6 +66,7 @@ export const useLayoutStore = defineStore('layout', {
     isItemListShown: state => state.initContent == 'itemList',
     isTemplateShown: state => state.initContent == 'template',
     isItemShown: state => state.initContent == '',
+    isLoginShown: state => state.showLoginDialog,
 
     isLeftExpanded: state => state.expandedColumn == 'left',
     isRightExpanded: state => state.expandedColumn == 'right',
