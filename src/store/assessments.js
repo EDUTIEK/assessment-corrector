@@ -18,6 +18,13 @@ export const useAssessmentsStore = defineStore('assessments', {
   },
 
   getters: {
+    firstAssessment(state) {
+      for (const key in state.assessments) {
+       return state.assessments[key];
+      }
+      return null;
+    },
+
     countAssessments(state) {
       return Object.keys(state.assessments).length;
     },

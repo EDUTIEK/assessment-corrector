@@ -24,7 +24,7 @@ async function showSelection() {
 
 async function selectItem() {
   menuOpen.value = false;
-  itemsStore.changeItem(selectedKey.value);
+  apiStore.selectItem(selectedKey.value);
 }
 
 </script>
@@ -32,7 +32,7 @@ async function selectItem() {
 <template>
 
   <v-btn :disabled="apiStore.isLoading || !itemsStore.previousKey"
-         @click="itemsStore.changeItem(itemsStore.previousKey)">
+         @click="apiStore.selectItem(itemsStore.previousKey)">
     <v-icon left icon="mdi-arrow-left-bold"></v-icon>
     <span class="sr-only">{{ $t('itemsPreviousWriter') }}</span>
   </v-btn>
@@ -47,7 +47,7 @@ async function selectItem() {
   </v-btn>
 
   <v-btn :disabled="apiStore.isLoading || !itemsStore.nextKey"
-         @click="itemsStore.changeItem(itemsStore.nextKey)">
+         @click="apiStore.selectItem(itemsStore.nextKey)">
     <v-icon left icon="mdi-arrow-right-bold"></v-icon>
     <span class="sr-only">{{ $t('itemsNextWriter') }}</span>
   </v-btn>

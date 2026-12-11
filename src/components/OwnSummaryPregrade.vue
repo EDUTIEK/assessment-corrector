@@ -21,7 +21,11 @@ pregraded.value = summariesStore.isOwnPregraded;
 
 
 async function set() {
-  if (!summariesStore.isOwnAuthorized  && await apiStore.saveChangesToBackend(true)) {
+  if (summariesStore.isOwnPregraded) {
+    return; // nothing to do
+  }
+
+  if (await apiStore.sendChangesToBackend(true)) {
     if (essayStore.hasPdf && settingsStore.markingInPdf) {
       const item = stores.items().currentItem;
       const own = await essayStore.buildMarkedPdf('own');
@@ -36,7 +40,7 @@ async function set() {
       await summariesStore.setOwnPregraded();
     }
 
-    if (await apiStore.saveChangesToBackend(true)) {
+    if (summariesStore.isOwnPregraded && await apiStore.sendChangesToBackend(true)) {
       await apiStore.loadItemFromBackend(itemsStore.currentKey);
     }
   }
@@ -50,7 +54,7 @@ async function unset() {
     await summariesStore.setOwnOpen();
   }
 
-  if (await apiStore.saveChangesToBackend(true)) {
+  if (await apiStore.sendChangesToBackend(true)) {
     await apiStore.loadItemFromBackend(itemsStore.currentKey);
   }
 

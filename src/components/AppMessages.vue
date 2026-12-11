@@ -2,11 +2,12 @@
 import { computed, ref, watch } from "vue";
 import {stores} from "@/store";
 
-const layout = stores.layout();
+const configStore = stores.config();
+const messagesStore = stores.messages();
 
 const snackbar = ref(false);
 
-watch(() => layout.showFeedback, (open) => {
+watch(() => messagesStore.feedbackDialog, (open) => {
   snackbar.value = open;
 });
 
@@ -14,10 +15,8 @@ function onSnackbar(open) {
   if (snackbar.value === open) {
     return;
   }
+  messagesStore.feedbackDialog = open;
   snackbar.value = open;
-  if (!open) {
-    layout.setHideFeedback();
-  }
 }
 
 /**
@@ -30,10 +29,10 @@ const escapeHtml = (text) => text
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-const feedbackHtml = computed(() => escapeHtml(layout.feedbackText ?? '')
+const feedbackHtml = computed(() => escapeHtml(messagesStore.feedbackText ?? '')
     .replace(/\r?\n/g, '<br />'));
 
-const timeout = computed(() => layout.feedbackAutoClose ? 5000 : -1);
+const timeout = computed(() => messagesStore.feedbackAutoClose ? 5000 : -1);
 
 </script>
 
@@ -50,12 +49,66 @@ const timeout = computed(() => layout.feedbackAutoClose ? 5000 : -1);
         v-if="snackbar"
         class="ma-0"
         closable
-        :type="layout.feedbackType"
+        :type="messagesStore.feedbackType"
         @click:close="onSnackbar(false)"
     >
       <span v-html="feedbackHtml"></span>
     </v-alert>
   </v-snackbar>
+
+  <v-dialog v-model="messagesStore.failureDialog" persistent  max-width="60em">
+    <v-card>
+      <v-card-title>
+        {{ $t('appMessagesFailureTitle') }}
+      </v-card-title>
+      <v-card-text>
+        <v-alert type="warning" variant="text" color="#0000A0" >
+          {{ messagesStore.failureMessage }}
+        </v-alert>
+        <v-expansion-panels flat bg-color="blue-grey-lighten-5" v-if="messagesStore.failureDetails">
+          <v-expansion-panel
+              :title="$t('appMessagesDetails')"
+              :text="messagesStore.failureDetails"
+          >
+          </v-expansion-panel>
+        </v-expansion-panels>
+      </v-card-text>
+      <v-card-actions>
+        <v-btn v-if="messagesStore.failureAction" @click="messagesStore.failureDialog = false; messagesStore.failureAction()">
+          <span>{{ messagesStore.failureActionLabel }}</span>
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog v-model="messagesStore.confirmDialog" persistent  max-width="60em">
+    <v-card>
+      <v-card-title>
+        {{ messagesStore.confirmTitle }}
+      </v-card-title>
+      <v-card-text>
+        <v-alert icon="mdi-help-circle" type="warning" variant="text" color="#0000A0" >
+          {{ messagesStore.confirmMessage }}
+        </v-alert>
+        <v-expansion-panels flat bg-color="blue-grey-lighten-5" v-if="messagesStore.confirmDetails">
+          <v-expansion-panel
+              :title="$t('appMessagesDetails')"
+              :text="messagesStore.confirmDetails"
+          >
+          </v-expansion-panel>
+        </v-expansion-panels>
+      </v-card-text>
+      <v-card-actions>
+        <v-btn v-if ="messagesStore.confirmAction" @click="messagesStore.confirmDialog = false; messagesStore.confirmAction()">
+          <span>{{ $t('allContinue') }}</span>
+        </v-btn>
+        <v-btn @click="messagesStore.confirmDialog = false">
+          <span>{{ $t('allCancel') }}</span>
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
 </template>
 
 <style scoped>

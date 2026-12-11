@@ -25,7 +25,7 @@ async function showSelection() {
 
 async function selectTask() {
   menuOpen.value = false;
-  itemsStore.changeItem(itemsStore.getByTask(selectedKey.value)?.key);
+  apiStore.selectItem(itemsStore.getByTask(selectedKey.value)?.key);
 }
 
 </script>
@@ -33,7 +33,7 @@ async function selectTask() {
 <template>
 
   <v-btn :disabled="apiStore.isLoading || !tasksStore.previousKey"
-         @click="itemsStore.changeItem(itemsStore.getByTask(tasksStore.previousKey)?.key)">
+         @click="apiStore.selectItem(itemsStore.getByTask(tasksStore.previousKey)?.key)">
     <v-icon left icon="mdi-arrow-left-bold"></v-icon>
     <span class="sr-only">{{ $t('tasksPreviousTask') }}</span>
   </v-btn>
@@ -48,7 +48,7 @@ async function selectTask() {
   </v-btn>
 
   <v-btn :disabled="apiStore.isLoading || !tasksStore.nextKey"
-         @click="itemsStore.changeItem(itemsStore.getByTask(tasksStore.nextKey)?.key)">
+         @click="apiStore.selectItem(itemsStore.getByTask(tasksStore.nextKey)?.key)">
     <v-icon left icon="mdi-arrow-right-bold"></v-icon>
     <span class="sr-only">{{ $t('tasksNextTask') }}</span>
   </v-btn>

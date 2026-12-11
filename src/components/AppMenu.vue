@@ -1,33 +1,29 @@
 <script setup>
-import { clearAllStores, stores } from "@/store";
-import { nextTick, ref } from 'vue';
-import i18n from "@/plugins/i18n";
-import Item from "@/data/Item";
+import { stores } from "@/store";
+import { computed } from 'vue';
 
 const apiStore = stores.api();
 const configStore = stores.config();
 const userStore = stores.user();
 const assessmentStore = stores.assessments();
 
-async function returnToBackend() {
-  if (stores.changes().countChanges == 0 || await stores.api().saveChangesToBackend(true)) {
-    await clearAllStores();
-    window.location = configStore.returnUrl;
-  } else {
-    stores.layout().showSendFailure = true;
-  }
+const closeDisabled = computed(() => apiStore.isLoading || apiStore.isSending);
+
+async function loadAssessments() {
+  stores.layout().setShowAssessmentList();
+  apiStore.loadAssessmentsFromBackend();
 }
 
-async function logout() {
-  await stores.api().sendLogout();
-  stores.layout().setShowWelcome();
+async function loadItems() {
+  stores.layout().setShowItemList();
+  apiStore.loadDataFromBackend();
 }
 
 </script>
 
 <template>
 
-  <v-btn v-if="configStore.returnUrl" :disabled="apiStore.isLoading || apiStore.isSending" @click="returnToBackend()">
+  <v-btn v-if="configStore.returnUrl" :disabled="closeDisabled" @click="apiStore.closeAndClear();">
     <v-icon left icon="mdi-logout-variant"></v-icon>
     <span>{{ $t('appMenuReturn') }}</span>
   </v-btn>
@@ -39,12 +35,11 @@ async function logout() {
 
   <v-menu activator="#app-menu-activator">
     <v-list>
-      <v-list-item :disabled="!apiStore.assId" prepend-icon="mdi-text-account" :title="$t('appMenuItems')" @click="stores.layout().setShowItemList();"></v-list-item>
+      <v-list-item :disabled="!apiStore.assId" prepend-icon="mdi-text-account" :title="$t('appMenuItems')" @click="loadItems"></v-list-item>
       <v-list-item :disabled="!apiStore.assId" prepend-icon="mdi-file-edit-outline" :title="$t('appMenuTemplate')" @click="stores.layout().setShowTemplate();"></v-list-item>
-<!--      <v-list-item :disabled="!apiStore.assId" prepend-icon="mdi-chart-bar" :title="$t('appMenuStatistics')" @click="stores.layout().setShowTemplate();"></v-list-item>-->
       <v-divider></v-divider>
-      <v-list-item v-if="assessmentStore.countAssessments > 1" :disabled="!apiStore.userId" prepend-icon="mdi-swap-horizontal" :title="$t('appMenuChangeAssessment')" @click="stores.layout().setShowAssessmentList();"></v-list-item>
-      <v-list-item :disabled="apiStore.isLoading || apiStore.isSending" prepend-icon="mdi-logout-variant" :title="$t('appMenuLogout')" @click="logout"></v-list-item>
+      <v-list-item v-if="assessmentStore.countAssessments > 1" :disabled="!apiStore.userId" prepend-icon="mdi-swap-horizontal" :title="$t('appMenuChangeAssessment')" @click="loadAssessments"></v-list-item>
+      <v-list-item prepend-icon="mdi-logout-variant" :title="$t('appMenuLogout')" @click="apiStore.closeAndClear();"></v-list-item>
     </v-list>
   </v-menu>
 

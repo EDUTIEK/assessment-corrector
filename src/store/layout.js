@@ -15,7 +15,7 @@ export const useLayoutStore = defineStore('layout', {
   state: () => {
     return {
       // saved in storage
-      initContent: '',                    // welcome|assessmentList|itemList/template
+      initContent: '',                    // welcome|assessmentList|itemList|template
       expandedColumn: 'none',             // left|right|none
       leftContent: 'essay',               // instructions|instructionsPdf|solution|solutionPdf|resources|essay|correction
       rightContent: 'marking',            // summary|marking|correction
@@ -40,24 +40,20 @@ export const useLayoutStore = defineStore('layout', {
       leftCorrectionKey: '',               // key of the correction shown on the left side
       rightCorrectionKey: '',              // key of the correction shown on the right side
 
-      initFailure: '',                    // failure from app initialisation
-      initialized: false,                 // used to switch from startup screen to the editing view
-
-      showAgreementDialog: false,         // show the dialog to accept the user agreement
-      showPasswordCodeDialog: false,      // show the dialog to enter a password code
-      showPasswordChangeDialog: false,    // show the dialog to change the password
-      showItemLoadFailure: false,         // show a message that the loading if an item failed
-      showSendFailure: false,             // show a message about a sending failure
-      showDataReplaceConfirmation: false, // show a confirmation that the stored data should be replaced by another task or user
-      showItemReplaceConfirmation: false, // show a confirmation that the stored item should be replaced by another item
-
       focusTarget: '',                    // target for setting the focus (header|navigation|left|right|ownSummary)
       focusChange: 0,                     // indicator to set the focus to the target
 
-      showFeedback: false,                // short feedback
-      feedbackType: 'info',               // type of the short feedback
-      feedbackText: '',                   // text of the short feedback
-      feedbackAutoClose: false            // auto close the feedback after some seconds
+      // for startup content
+      initialized: false,                 // used to switch from startup screen to the editing view
+      startupMessage: '',                 // message shown in the startup dialogs
+      showLoginDialog: false,             // show the dialog to log in
+      showAgreementDialog: false,         // show the dialog to accept the user agreement
+      showPasswordCodeDialog: false,      // show the dialog to enter a password code
+      showPasswordChangeDialog: false,    // show the dialog to change the password
+
+      // move to messages
+      showDataReplaceConfirmation: false, // show a confirmation that the stored data should be replaced by another task or user
+      showItemReplaceConfirmation: false, // show a confirmation that the stored item should be replaced by another item
     }
   },
 
@@ -65,12 +61,12 @@ export const useLayoutStore = defineStore('layout', {
    * Getter functions (with params) start with 'get', simple state queries not
    */
   getters: {
-    hasInitFailure: state => state.initFailure !== '',
-
     isWelcomeShown: state => state.initContent == 'welcome',
     isAssessmentListShown: state => state.initContent == 'assessmentList',
     isItemListShown: state => state.initContent == 'itemList',
     isTemplateShown: state => state.initContent == 'template',
+    isItemShown: state => state.initContent == '',
+    isLoginShown: state => state.showLoginDialog,
 
     isLeftExpanded: state => state.expandedColumn == 'left',
     isRightExpanded: state => state.expandedColumn == 'right',
@@ -256,6 +252,10 @@ export const useLayoutStore = defineStore('layout', {
         }
       }
       this.expandedColumn = 'none';
+
+      if (stores.summaries().isOneAuthorized) {
+        stores.comments().setShowOtherCorrections(true);
+      }
       this.saveToStorage();
     },
 
@@ -474,23 +474,29 @@ export const useLayoutStore = defineStore('layout', {
       this.saveToStorage();
     },
 
-    setShowWelcome() {
+
+    setShowLogin(message) {
       this.initialized = false;
-      this.initContent = 'welcome';
+      this.startupMessage = message;
+      this.showLoginDialog = true;
       this.saveToStorage();
     },
 
     setShowAgreement() {
       this.initialized = false;
-      this.initContent = 'welcome';
-      this.showPasswordChangeDialog = true;
+      this.showAgreementDialog = true;
       this.saveToStorage();
     },
 
     setShowPasswordChange() {
       this.initialized = false;
-      this.initContent = 'welcome';
       this.showPasswordChangeDialog = true;
+      this.saveToStorage();
+    },
+
+    setShowWelcome() {
+      this.initialized = false;
+      this.initContent = 'welcome';
       this.saveToStorage();
     },
 
@@ -516,22 +522,6 @@ export const useLayoutStore = defineStore('layout', {
       this.initialized = true;
       this.initContent = '';
       this.saveToStorage();
-    },
-
-
-    /**
-     * Show a small feedback message as overly
-     * @param {string} type success|info|warning|error
-     */
-    setShowFeedback(type, text, auto_close = true) {
-      this.feedbackType = type;
-      this.feedbackText = text;
-      this.feedbackAutoClose = auto_close;
-      this.showFeedback = true;
-    },
-
-    setHideFeedback() {
-      this.showFeedback = false;
     },
 
     setFocusChange(target) {

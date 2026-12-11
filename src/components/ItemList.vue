@@ -415,7 +415,6 @@ async function selectItem(item) {
     await apiStore.selectItem(item.key);
   } finally {
     selecting.value = false;
-    stores.layout().setShowItem();
   }
 }
 </script>
@@ -560,6 +559,15 @@ async function selectItem(item) {
               />
             </v-list>
           </v-menu>
+
+          <v-btn
+              class="item-list__columns-btn"
+              variant="outlined"
+              size="small"
+              @click="apiStore.loadDataFromBackend()"
+          >
+            {{ $t('allRefresh') }}
+          </v-btn>
         </div>
       </fieldset>
     </div>

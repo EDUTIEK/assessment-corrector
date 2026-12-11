@@ -93,12 +93,15 @@ async function confirmedAction() {
     const api_result = await apiStore.sendChangeAuthorization(releaseItems.value, changeType.value);
     console.log(api_result);
     await stores.api().loadDataFromBackend();
+    if (stores.api().itemKey) {
+      await stores.api().loadItemFromBackend(stores.api().itemKey);
+    }
     stores.layout().setShowItemList();
     releaseOpen.value = false;
     if (api_result.ok) {
-      stores.layout().setShowFeedback('success', t(langPrefix.value + 'Success'), true);
+      stores.messages().showFeedback('success', t(langPrefix.value + 'Success'), true);
     } else {
-      stores.layout().setShowFeedback('warning', t(langPrefix.value + 'Failure') + "\n" + api_result.message, false);
+      stores.messages().showFeedback('warning', t(langPrefix.value + 'Failure') + "\n" + api_result.message, false);
     }
   } finally {
     releasing.value = false;

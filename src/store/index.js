@@ -8,6 +8,7 @@ import { useEssayStore } from "@/store/essay";
 import { useItemsStore } from "@/store/items";
 import { useLayoutStore } from "@/store/layout";
 import { useLevelsStore } from "@/store/levels";
+import { useMessagesStore } from "@/store/messages";
 import { usePagesStore } from "@/store/pages";
 import { usePointsStore } from "@/store/points";
 import { usePreferencesStore } from "@/store/preferences";
@@ -27,6 +28,7 @@ import { useAssessmentsStore } from '@/store/assessments';
 const configStores = {
     config: () => useConfigStore(),
     layout: () => useLayoutStore(),
+    messages: () => useMessagesStore()
 }
 
 const startStores = {
@@ -61,13 +63,6 @@ async function clearStores(stores) {
         const store = key();
         await store.clearStorage();
     }
-}
-
-/**
- * Clear all data of the start related stores
- */
-export async function clearStartStores() {
-    await clearStores(startStores);
 }
 
 /**

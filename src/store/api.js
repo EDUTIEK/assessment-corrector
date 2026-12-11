@@ -2,21 +2,27 @@
  * API Store
  * Handles the communication with the backend
  */
-import { clearAllStores, clearAssessmentStores, clearStartStores, stores } from "@/store";
-import {defineStore} from 'pinia';
+import { clearAllStores, clearAssessmentStores, stores } from "@/store";
+import { defineStore } from 'pinia';
 import axios from 'axios';
-import Cookies from 'js-cookie';
 import i18n from "@/plugins/i18n";
-import md5 from 'md5';
 import Change from '@/data/Change';
 import Correction from '@/data/Correction';
 import Item from '@/data/Item';
 import Snippet from '@/data/Snippet';
 import ApiResult from '@/data/ApiResult';
 import ChangeResponse from '@/data/ChangeReponse';
+import { acquireInstanceLock } from '@/lib/InstanceLock';
 
 const { t } = i18n.global;
 const sendInterval = 1000;      // time (ms) to wait for sending open savings to the backend
+
+function handleBeforeUnload(event) {
+  if (stores.changes().hasStoredChanges) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+}
 
 export const useApiStore = defineStore('api', {
 
@@ -33,12 +39,14 @@ export const useApiStore = defineStore('api', {
 
       // not saved
       itemByLink: false,                  // item is selected by link
+      storedItemKey: '',                  // key of the item that was stored in the last session
+      resendChanges: false,               // allow a re-sending of the stored changes after successful authentication
       intervals: {
         api: {},                          // list of all registered timer intervals for the api
         assessment: {},                   // list of all registered timer intervals for assessment data, indexed by their name
         item: {}                          // list of all registered timer intervals for item data, indexed by their name
       },
-      lastSendingTry: 0,                  // timestamp of the last try to send changes (milliseconds)
+      lastSendingTry: 0,                  // timestamp of the last try to send data (milliseconds)
       lastLoadingTry: 0,                  // timestamp of the last try to load data (milliseconds)
     }
   },
@@ -50,8 +58,6 @@ export const useApiStore = defineStore('api', {
 
     isLoading: state => state.lastLoadingTry > 0,
     isSending: state => state.lastSendingTry > 0,
-
-    storedItemKey: state => localStorage.getItem('xlasCorrectorItemKey'),
 
     getRequestConfig(state) {
 
@@ -220,12 +226,6 @@ export const useApiStore = defineStore('api', {
           localStorage.setItem('xlasCorrectorTimeOffset', this.timeOffset);
         }
         return response;
-      }).catch(error => {
-        const response = error.response ?? error.cause?.response;
-        if (response) {
-          error.response = response;
-        }
-        throw error;
       });
     },
 
@@ -300,28 +300,22 @@ export const useApiStore = defineStore('api', {
     },
 
     /**
-     * Init the state
-     * Take the state from the cookies or from the local store
-     * Trigger a reload of all data if cookie values differ from the local store
+     * Init the application
      */
     async init() {
-      // get the opening parameters
-      let newUserId = this.getParam('userId');
-      let newUserToken = this.getParam('userToken');
-      let newAsAdmin =  this.getParam('asAdmin');
-      let newBackendUrl = this.getParam('backendUrl');
-      let newReturnUrl = this.getParam('returnUrl');
-      let query = this.getParam('query');
 
-      let newContext = false;
-      let newItem = false;
+      // prevent the opening in a second window
+      const hasLock = await acquireInstanceLock();
+      if (!hasLock) {
+        stores.messages().showFailure(t('apiAlreadyRunning'),
+          '',
+          false
+        );
+        return;
+      }
 
-      const configStore = stores.config();
-      const layoutStore = stores.layout();
-
-      await configStore.loadFromConfig();
-      await configStore.loadFromStorage();
-      await layoutStore.loadFromStorage();
+      // Warn when window is closed with open changes
+      window.addEventListener('beforeunload', handleBeforeUnload);
 
       // take values formerly stored
       this.userId = localStorage.getItem('xlasCorrectorUserId') ?? '';
@@ -331,10 +325,29 @@ export const useApiStore = defineStore('api', {
       this.itemKey = localStorage.getItem('xlasCorrectorItemKey') ?? '';
       this.userToken = localStorage.getItem('xlasCorrectorUserToken') ?? '';
       this.timeOffset = Math.floor(localStorage.getItem('xlasCorrectorTimeOffset') ?? 0);
+      this.storedItemKey = this.itemKey;
+
+      const configStore = stores.config();
+      const changesStore = stores.changes();
+      const layoutStore = stores.layout();
+      const userStore = stores.user();
+
+      await configStore.loadFromConfig();
+      await configStore.loadFromStorage();
+      await changesStore.loadFromStorage();
+      await layoutStore.loadFromStorage();
+      await userStore.loadFromStorage();
+
+      // get the opening parameters
+      let newUserId = this.getParam('userId');
+      let newUserToken = this.getParam('userToken');
+      let newAsAdmin =  this.getParam('asAdmin');
+      let newBackendUrl = this.getParam('backendUrl');
+      let newReturnUrl = this.getParam('returnUrl');
+      let query = this.getParam('query');
 
       // handle a password change request
       if (query == 'password') {
-        console.log('show password');
         layoutStore.setShowWelcome();
         layoutStore.showPasswordCodeDialog = true;
         return;
@@ -350,164 +363,105 @@ export const useApiStore = defineStore('api', {
         newWriterId = parts[4] ?? null;
       }
 
-      // these values need a reload of the assessment data
-      if (newUserId !== null && newUserId != this.userId) {
-        this.userId = newUserId;
-        this.userToken = '';
-        newContext = true;
-      }
-      if (newAsAdmin !== null && newAsAdmin != this.asAdmin) {
-        this.asAdmin = newAsAdmin
-        newContext = true;
-      }
-      if (newAssId !== null && newAssId != this.assId) {
-        this.assId = newAssId;
-        newContext = true;
-      }
-      if (newContextId !== null &&  newContextId != this.contextId) {
-        this.contextId = newContextId;
-        newContext = true;
-      }
+      // apply the new parameters
+      this.userId = newUserId ?? this.userId;
+      this.userToken = newUserToken ?? (newUserId ? '' : this.userToken);
+      this.asAdmin = newAsAdmin ?? this.asAdmin;
+      this.assId = newAssId ?? this.assId;
+      this.contextId = newContextId ?? this.contextId;
 
-      // these values need a reload of the item
-      if (newTaskId !== null && newWriterId !== null) {
+      if (newTaskId && newWriterId) {
         this.itemKey = Item.buildKey(newTaskId, newWriterId);
         this.itemByLink = true;
-        newItem = true;
       }
-      if (!this.itemKey) {
-        newItem = true;
-      }
-
-      // these values can be changed without data or item reload
-      if (newBackendUrl!== null && newBackendUrl != configStore.backendUrl) {
+      if (newBackendUrl) {
         configStore.applyData({ backendUrl: newBackendUrl });
       }
-      if (newReturnUrl!== null && newReturnUrl != configStore.returnUrl) {
+      if (newReturnUrl) {
         configStore.applyData({ returnUrl: newReturnUrl });
       }
-      if (newUserToken !== null && newUserToken != this.userToken) {
-        this.userToken = newUserToken;
-      }
-
-      // save the state
       await this.saveToStorage();
       await configStore.saveToStorage();
-      if (!configStore.backendUrl) {
-        await clearAllStores();
-        layoutStore.initFailure = t('apiMissingBackendUrl');
-        return;
-      }
 
-      if (!this.userToken || !this.userId) {
-        await clearAssessmentStores();
+      // check authentication
+      if (!this.userId || !this.userToken) {
         layoutStore.setShowWelcome();
         return;
       }
-
-      await stores.user().loadFromStorage();
-      await stores.assessments().loadFromStorage();
-
-      if (stores.user().hasToAccept) {
+      if (!await this.checkOnline()) {
+        return;
+      }
+      if (userStore.hasToAccept) {
         layoutStore.setShowAgreement();
         return;
       }
-
       if (stores.user().hasToChangePassword) {
         layoutStore.setShowPasswordChange();
         return;
       }
 
-      if (!this.assId || !this.contextId) {
-        await clearAssessmentStores();
-        layoutStore.setShowAssessmentList();
-        return;
-      }
-
-      await this.initAfterDetermination(newContext, newItem);
+      // user is already authentified
+      this.resendChanges = true;
+      this.initAuthentified();
     },
-
-    async initAfterDetermination(newContext, newItem) {
-
-      const changesStore = stores.changes();
-      await changesStore.loadFromStorage();
-
-      if (changesStore.countChanges > 0) {
-        if (newContext) {
-          console.log('init: open saving, new context');
-          await this.loadDataFromStorage();
-          stores.layout().initialized = false;
-          stores.layout().showDataReplaceConfirmation = true;
-        } else if (newItem) {
-          console.log('init: open saving, same context, new item');
-          await this.loadDataFromStorage();
-          stores.layout().initialized = false;
-          stores.layout().showItemReplaceConfirmation = true;
-        } else {
-          console.log('init: open saving, same context, same item');
-          await this.loadDataFromStorage();
-          await this.initAfterKeepDataConfirmed();
-        }
-      } else {
-        console.log('init: no open saving');
-        await this.initAfterReplaceDataConfirmed();
-      }
-    },
-
 
     /**
-     * init after the replacement of all data is confirmed
+     * Initialize after successful authentication
      */
-    async initAfterReplaceDataConfirmed() {
-      console.log('initAfterReplaceDataConfirmed');
+    async initAuthentified() {
+
+      // try once to save the open changes
+      if (stores.changes().hasStoredChanges && this.resendChanges) {
+        const key = this.itemKey;
+        await this.loadDataFromStorage();
+        await this.loadItemFromStorage(this.storedItemKey);
+        await this.sendChangesToBackend();
+        this.itemKey = key;
+      }
+      this.resendChanges = false;
+
       await clearAssessmentStores();
-      await this.saveToStorage();
-      stores.layout().showDataReplaceConfirmation = false;
-      stores.layout().showItemReplaceConfirmation = false;
+      await this.loadAssessmentsFromBackend();
 
-      if (await this.loadDataFromBackend()) {
-        await this.loadItemFromBackend(this.itemKey);
-        await this.finishInitialisation();
+      if (!this.assId || !this.contextId) {
+        this.assId = stores.assessments().firstAssessment?.ass_id ?? '';
+        this.contextId = stores.assessments().firstAssessment?.context_id ?? '';
       }
+
+      if (this.assId && this.contextId) {
+        await this.loadDataFromBackend();
+
+        if (this.itemKey) {
+          await this.loadItemFromBackend(this.itemKey);
+
+          if (this.itemByLink || stores.layout().isItemShown) {
+            this.selectItem(this.itemKey);
+            return;
+          }
+        }
+
+        if (stores.assessments().countAssessments == 1 || stores.layout().isItemListShown) {
+          this.selectAssessment(this.assId, this.contextId);
+          return;
+        }
+      }
+
+      stores.layout().setShowAssessmentList();
     },
 
     /**
-     * Init after the keeping the data of the item with open sendings
-     *
-     * - Load the basic assessment data from the backend to get a current list of items
-     * - If the item with open sendings is not in the list, add it afterward
+     * Initialize with offline data
+     * Not yet used: files can't be taken from the cache!
      */
-    async initAfterKeepDataConfirmed() {
-      console.log('initAfterKeepDataConfirmed');
-      stores.layout().showDataReplaceConfirmation = false;
-      stores.layout().showItemReplaceConfirmation = false;
-
-      this.itemKey = localStorage.getItem('xlasCorrectorItemKey');
+    async initOffline() {
+      this.setLoading(true);
+      await stores.assessments().loadFromStorage();
+      await this.loadDataFromStorage();
       await this.loadItemFromStorage(this.itemKey);
-      const item = stores.items().getItem(this.itemKey);
-
-      if (await this.loadDataFromBackend()) {
-        await stores.items().saveItem(item);
-        await this.loadItemFromStorage(this.itemKey);
-        await this.finishInitialisation();
-      }
+      this.setLoading(false);
+      stores.layout().setShowItem();
     },
 
-    /**
-     * Finish the initialization
-     * set config-dependent layout states
-     */
-    finishInitialisation() {
-
-      if (stores.summaries().isOneAuthorized) {
-        stores.comments().setShowOtherCorrections(true);
-      }
-      if (this.itemKey && this.itemByLink) {
-        stores.layout().setShowItem();
-      } else {
-        stores.layout().finishInitialisation();
-      }
-    },
 
     /**
      * Get an opening parameter value (null if not set)
@@ -582,6 +536,7 @@ export const useApiStore = defineStore('api', {
 
     /**
      * Load assessments from the backend
+     * @returns {Promise<boolean>}
      */
     async loadAssessmentsFromBackend() {
       console.log("loadAssessmentsFromBackend...");
@@ -593,9 +548,7 @@ export const useApiStore = defineStore('api', {
         response = await this.request('get', '/corrector/start/assessments');
       }
       catch (error) {
-        console.error(error);
-        stores.layout().initFailure = t('apiLoadingDataFailed');
-        this.setLoading(false);
+        this.handleLoadingError(error, false);
         return false;
       }
 
@@ -607,6 +560,7 @@ export const useApiStore = defineStore('api', {
 
     /**
      * Load common data from the backend
+     * @returns {Promise<boolean>}
      */
     async loadDataFromBackend() {
       console.log("loadDataFromBackend...");
@@ -619,9 +573,7 @@ export const useApiStore = defineStore('api', {
         response = await this.request('get', '/corrector/data');
       }
       catch (error) {
-        console.error(error);
-        stores.layout().initFailure = t('apiLoadingDataFailed');
-        this.setLoading(false);
+        this.handleLoadingError(error, false);
         return false;
       }
 
@@ -647,6 +599,7 @@ export const useApiStore = defineStore('api', {
 
     /**
      * Load the data of a new correction item from the backend
+     * @returns {Promise<boolean>}
      */
     async loadItemFromBackend(itemKey) {
       console.log("loadItemFromBackend...");
@@ -666,9 +619,7 @@ export const useApiStore = defineStore('api', {
         response = await this.request('get', '/corrector/item/' + task_id + '/' + writer_id);
       }
       catch (error) {
-        console.error(error);
-        stores.layout().showItemLoadFailure = true;
-        this.setLoading(false);
+        this.handleLoadingError(error, false);
         return false;
       }
 
@@ -702,6 +653,7 @@ export const useApiStore = defineStore('api', {
 
     /**
      * Load shared templates from the backend
+     * @returns {Promise<boolean>}
      */
     async loadOtherTemplates(task_id) {
       console.log("loadOtherTemplates...");
@@ -714,49 +666,83 @@ export const useApiStore = defineStore('api', {
         return true;
       }
       catch (error) {
-        console.error(error);
-        this.setLoading(false);
+        this.handleLoadingError(error, false);
         return false;
+      }
+    },
+
+    /**
+     * Handle an error during the loading of data
+     */
+    handleLoadingError(error, fatal = false) {
+      this.setLoading(false);
+      if (error.status == 401 && !stores.config().returnUrl) {
+        stores.layout().setShowLogin(t('apiMessageUnauthorized'));
+      } else {
+        if (fatal) {
+          stores.messages().showFailure(t('apiLoadingDataFatal'),
+            error?.response.data ?? error?.response.statusText ?? '',
+            function(){ window.location.reload(); }.bind(this),
+            t('apiLoadingDataFatalLabel')
+          );
+        } else {
+          stores.messages().showFeedback('error', t('apiLoadingDataFailed'));
+        }
+      }
+    },
+
+    /**
+     * Handle an error during the sending of data
+     */
+    handleSendingError(error) {
+      this.setSending(false);
+      if (error.status == 401 && !stores.config().returnUrl) {
+        stores.layout().setShowLogin(t('apiMessageUnauthorized'));
+      } else {
+        stores.messages().showFeedback('error', t('apiSendingDataFailed'));
       }
     },
 
 
     /**
      * Periodically send changes to the backend
-     * Timer is set in initialisation
+     * Timer is set in initialization
      *
-     * @param bool wait some seconds for a running sending to finish (if not called by timer)
-     * @return bool
+     * @param {bool} handle_error
+     * @return {bool}
      */
-    async saveChangesToBackend() {
+    async sendChangesToBackend(handle_error) {
       const changesStore = stores.changes();
 
       if (changesStore.countChanges > 0) {
-        // don't interfer with a running request
+        // don't interrupt with a running request
         if (!(await this.checkSending(true))) {
 
           this.setSending(true);
           try {
+            const time = Date.now();
             const data = {'Task': {}};
-            data['Task'][Change.TYPE_SNIPPETS] = await stores.snippets().getChangedData(this.lastSendingTry);
-            data['Task'][Change.TYPE_TEMPLATE] = await stores.templates().getChangedData(this.lastSendingTry);
-            data['Task'][Change.TYPE_PREFERENCES] = await stores.preferences().getChangedData(this.lastSendingTry);
-            data['Task'][Change.TYPE_COMMENT] = await stores.comments().getChangedData(this.lastSendingTry);
-            data['Task'][Change.TYPE_POINTS] = await stores.points().getChangedData(this.lastSendingTry);
-            data['Task'][Change.TYPE_SUMMARY] = await stores.summaries().getChangedData(this.lastSendingTry);
+            data['Task'][Change.TYPE_SNIPPETS] = await stores.snippets().getChangedData(time);
+            data['Task'][Change.TYPE_TEMPLATE] = await stores.templates().getChangedData(time);
+            data['Task'][Change.TYPE_PREFERENCES] = await stores.preferences().getChangedData(time);
+            data['Task'][Change.TYPE_COMMENT] = await stores.comments().getChangedData(time);
+            data['Task'][Change.TYPE_POINTS] = await stores.points().getChangedData(time);
+            data['Task'][Change.TYPE_SUMMARY] = await stores.summaries().getChangedData(time);
 
             const response = await this.request('put', '/corrector/changes', {data});
 
             for (const component in response.data ?? []) {
               const changes = response.data[component];
               for (const type in changes ?? []) {
-                await changesStore.setChangesSent(type, changes[type],  this.lastSendingTry)
+                await changesStore.setChangesSent(type, changes[type],  time)
               }
             }
           }
           catch (error) {
-            console.error(error);
             this.setSending(false);
+            if (handle_error) {
+              this.handleSendingError(error);
+            }
             return false;
           }
           this.setSending(false);
@@ -765,24 +751,118 @@ export const useApiStore = defineStore('api', {
       return changesStore.countChanges == 0;
     },
 
+    /**
+     * Select an assessment and show its item list
+     * Check first, if changes have to be sent
+     */
     async selectAssessment(assId, contextId) {
+      if (assId == this.assId && contextId == this.contextId) {
+        stores.layout().setShowItemList();
+        return;
+      }
 
-      if (assId != this.assId || contextId != this.contextId) {
+      const action = async function() {
         this.assId = assId;
         this.contextId = contextId;
         this.itemKey = '';
-        await this.initAfterDetermination(true, true);
+
+        await clearAssessmentStores();
+        await this.saveToStorage();
+        if (await this.loadDataFromBackend()) {
+          stores.layout().setShowItemList();
+        }
+      }.bind(this)
+
+      if (await stores.api().sendChangesToBackend()) {
+        action();
       } else {
-        await this.initAfterDetermination(false, false);
+        stores.messages().showConfirm(
+          t('apiChangeAssessment'),
+          t('apiConfirmDiscardOpenChanges'),
+          stores.items().currentItem?.title,
+          action
+        );
       }
     },
 
+    /**
+     * Select an assessment and show it
+     * Check first, if changes have to be sent
+     */
     async selectItem(newKey) {
-      if (newKey !== this.itemKey) {
-        this.itemKey = newKey;
-        await this.initAfterDetermination(false, true);
+      if (newKey == this.itemKey) {
+        stores.layout().setShowItem();
+        return;
+      }
+
+      const action = async function() {
+        if (await this.loadItemFromBackend(newKey)) {
+          stores.layout().setShowItem();
+        }
+      }.bind(this);
+
+      if (await stores.api().sendChangesToBackend(true)) {
+        action();
+      } else if (!stores.layout().isLoginShown) {
+        stores.messages().showConfirm(
+          t('apiChangeItem'),
+          t('apiConfirmDiscardOpenChanges'),
+          stores.items().currentItem?.title,
+          action
+        );
       }
     },
+
+    /**
+     * Close the correction and clear all data
+     * @param {bool} forced  don't ask if open changes exist
+     */
+    async closeAndClear(forced) {
+
+      const action = async function() {
+        this.clearAllIntervals(['api', 'assessment', 'item']);
+
+        if (stores.config().returnUrl) {
+          await clearAllStores();
+          window.removeEventListener('beforeunload', handleBeforeUnload);
+          window.location = stores.config().returnUrl;
+        } else {
+          this.sendLogout(); // don't wait
+          await clearAllStores();
+          await stores.config().loadFromConfig();
+          stores.layout().setShowWelcome();
+        }
+      }.bind(this);
+
+      if (!forced && stores.changes().hasStoredChanges) {
+          stores.messages().showConfirm(
+            stores.config().returnUrl ? t('allCloseCorrection') : t('allLogout'),
+            t('apiConfirmDiscardOpenChanges'),
+        stores.items().currentItem?.title,
+            action
+          );
+      }
+      else {
+        action();
+      }
+    },
+
+    /**
+     * Check if the app is online and if the user is authentified
+     */
+    async checkOnline() {
+      try {
+        this.setLoading(true);
+        const response = await this.request('get', '/corrector/start/alive');
+        this.setLoading(false);
+        return true;
+
+      } catch (error) {
+        this.handleLoadingError(error, true);
+        return false;
+      }
+    },
+
 
     /**
      * Post a login request
@@ -799,6 +879,7 @@ export const useApiStore = defineStore('api', {
         this.setSending(false);
 
         this.userId = response.data.user_id;
+        this.resendChanges = !!response.data.refreshed;
         localStorage.setItem('xlasCorrectorUserId', this.userId);
         await stores.user().loadFromBackend(response.data);
         return new ApiResult(true);
@@ -815,15 +896,13 @@ export const useApiStore = defineStore('api', {
     },
 
     /**
-     * Send acceptance of the user agreement
+     * Send a logout
      */
     async sendLogout() {
       try {
         this.setSending(true);
         const response = await this.request('put', '/corrector/start/logout');
         this.setSending(false);
-
-        await clearStartStores();
         return new ApiResult(true);
 
       } catch (error) {
@@ -845,8 +924,7 @@ export const useApiStore = defineStore('api', {
         return new ApiResult(true);
 
       } catch (error) {
-        console.log(error);
-        this.setSending(false);
+        this.handleSendingError(error);
         return new ApiResult(false, error.response?.status, error.response?.data);
       }
     },
@@ -866,8 +944,7 @@ export const useApiStore = defineStore('api', {
         return new ApiResult(true);
 
       } catch (error) {
-        console.log(error);
-        this.setSending(false);
+        this.handleSendingError(error);
         return new ApiResult(false, error.response?.status, error.response?.data);
       }
     },
@@ -888,8 +965,7 @@ export const useApiStore = defineStore('api', {
         return new ApiResult(true);
 
       } catch (error) {
-        console.log(error);
-        this.setSending(false);
+        this.handleSendingError(error);
         return new ApiResult(false, error.response?.status, error.response?.data);
       }
     },
@@ -912,8 +988,7 @@ export const useApiStore = defineStore('api', {
         return new ApiResult(true);
 
       } catch (error) {
-        console.log(error);
-        this.setSending(false);
+        this.handleSendingError(error);
         return new ApiResult(false, error.response?.status, error.response?.data);
       }
     },
@@ -930,6 +1005,7 @@ export const useApiStore = defineStore('api', {
         // 'file' is the POST element
         formData.append('file', file);
 
+        this.setSending(true);
         const response = await this.request(
           'post',
           '/corrector/upload/task/summary/' + summary.task_id + '/' + summary.writer_id,
@@ -940,6 +1016,7 @@ export const useApiStore = defineStore('api', {
             },
             onUploadProgress: onProgress
           });
+        this.setSending(false);
 
         if (response.data.id) {
           summary.pdf = response.data.id;
@@ -951,9 +1028,8 @@ export const useApiStore = defineStore('api', {
 
 
       } catch (error) {
-        console.log(error);
+        this.handleSendingError(error);
         return new ApiResult(false, null, error.message);
-        return false;
       }
     },
 
@@ -981,6 +1057,7 @@ export const useApiStore = defineStore('api', {
       }
 
       try {
+        this.setSending(true);
         const formData = new FormData();
         // 'file' is the POST element
         formData.append('file', file);
@@ -994,10 +1071,10 @@ export const useApiStore = defineStore('api', {
               'Content-Type': 'multipart/form-data',
             }
           });
+        this.setSending(false);
         return response.data.id;
-
       } catch (error) {
-        console.log(error);
+        this.handleSendingError(error);
         return false;
       }
     },
@@ -1097,8 +1174,7 @@ export const useApiStore = defineStore('api', {
           return new ApiResult(true);
 
         } catch (error) {
-          this.setSending(false);
-          console.log(error);
+          this.handleSendingError(error);
           return new ApiResult(false, error.response?.status, error.response?.data);
         }
       }
@@ -1129,6 +1205,7 @@ export const useApiStore = defineStore('api', {
         // 'file' is the POST element
         formData.append('file', file);
 
+        this.setSending(true);
         const response = await this.request(
           'post',
           '/corrector/upload/task/' + entity,
@@ -1139,10 +1216,11 @@ export const useApiStore = defineStore('api', {
             },
             onUploadProgress: onProgress
           });
+        this.setSending(false);
         return response.data;
 
       } catch (error) {
-        console.log(error);
+        this.handleSendingError(error);
         return false;
       }
     },
@@ -1190,7 +1268,7 @@ export const useApiStore = defineStore('api', {
 
 
     setApiIntervals() {
-      this.setInterval('api', 'apiStore.saveChangesToBackend', this.saveChangesToBackend, sendInterval);
+      this.setInterval('api', 'apiStore.sendChangesToBackend', this.sendChangesToBackend, sendInterval);
     },
 
     /**

@@ -16,12 +16,14 @@ const { t } = i18n.global
 
 const startState = {
   // saved in storage
-  backendUrl: null,                  // url to be used for REST calls
-  returnUrl: null,                   // url to be called when the correction is closed
-  primary_color: null,            // color for the background of primary actions
-  corrector1_color: null,         // marking color of corrector 1
-  corrector2_color: null,         // marking color of corrector 2
-  corrector3_color: null          // marking color of corrector 3
+  returnUrl: null,                  // url to be called when the correction is closed
+  primary_color: null,              // color for the background of primary actions
+  corrector1_color: null,           // marking color of corrector 1
+  corrector2_color: null,           // marking color of corrector 2
+  corrector3_color: null,           // marking color of corrector 3
+
+  // not stored (should always be taken from the config)
+  backendUrl: null,                 // url to be used for REST calls
 }
 
 /**
@@ -189,6 +191,8 @@ export const useConfigStore = defineStore('config', {
 
     async loadFromStorage() {
       try {
+        const stored = await storage.getItem('config');
+        delete stored.backendUrl;
         this.applyData(await storage.getItem('config'));
       }
       catch (err) {
@@ -227,6 +231,7 @@ export const useConfigStore = defineStore('config', {
 
     async saveToStorage() {
       const persisted = Object.assign({}, this.$state);
+      delete persisted.backendUrl;
       await storage.setItem('config', persisted);
     }
   }

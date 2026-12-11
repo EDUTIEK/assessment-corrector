@@ -286,28 +286,6 @@ document.addEventListener('keydown', layoutStore.handleKeyDown);
     </div>
   </v-main>
 
-
-  <v-dialog persistent v-model="stores.layout().showSendFailure">
-    <v-card>
-      <v-card-text>
-        <p>{{ $t('mainContentSendFailureLine1') }}</p>
-        <p>{{
-            $t('mainContentSendFailureLine2') }}</p>
-        <p>{{ $t('mainContentSendFailureLine3')}}</p>
-      </v-card-text>
-      <v-card-actions>
-        <v-btn @click="stores.layout().showSendFailure = false;">
-          <v-icon left icon="mdi-close"></v-icon>
-          <span>{{ $t('allCloseMessage') }}</span>
-        </v-btn>
-        <v-btn :href="configStore.returnUrl">
-          <v-icon left icon="mdi-logout-variant"></v-icon>
-          <span>{{ $t('mainContentStopCorrection') }}</span>
-        </v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
-
   <snippets></snippets>
 </template>
 
