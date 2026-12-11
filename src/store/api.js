@@ -226,12 +226,6 @@ export const useApiStore = defineStore('api', {
           localStorage.setItem('xlasCorrectorTimeOffset', this.timeOffset);
         }
         return response;
-      }).catch(error => {
-        const response = error.response ?? error.cause?.response;
-        if (response) {
-          error.response = response;
-        }
-        throw error;
       });
     },
 
@@ -394,8 +388,7 @@ export const useApiStore = defineStore('api', {
         layoutStore.setShowWelcome();
         return;
       }
-      if (!await this.sendAlive()) {
-        layoutStore.setShowLogin();
+      if (!await this.checkOnline()) {
         return;
       }
       if (userStore.hasToAccept) {
@@ -432,7 +425,7 @@ export const useApiStore = defineStore('api', {
 
       if (!this.assId || !this.contextId) {
         this.assId = stores.assessments().firstAssessment?.ass_id ?? '';
-        this.contextId = stores.assessments().firstAssessment?.contextId ?? '';
+        this.contextId = stores.assessments().firstAssessment?.context_id ?? '';
       }
 
       if (this.assId && this.contextId) {
@@ -454,6 +447,19 @@ export const useApiStore = defineStore('api', {
       }
 
       stores.layout().setShowAssessmentList();
+    },
+
+    /**
+     * Initialize with offline data
+     * Not yet used: files can't be taken from the cache!
+     */
+    async initOffline() {
+      this.setLoading(true);
+      await stores.assessments().loadFromStorage();
+      await this.loadDataFromStorage();
+      await this.loadItemFromStorage(this.itemKey);
+      this.setLoading(false);
+      stores.layout().setShowItem();
     },
 
 
@@ -542,7 +548,7 @@ export const useApiStore = defineStore('api', {
         response = await this.request('get', '/corrector/start/assessments');
       }
       catch (error) {
-        this.handleLoadingError(error);
+        this.handleLoadingError(error, false);
         return false;
       }
 
@@ -567,7 +573,7 @@ export const useApiStore = defineStore('api', {
         response = await this.request('get', '/corrector/data');
       }
       catch (error) {
-        this.handleLoadingError(error);
+        this.handleLoadingError(error, false);
         return false;
       }
 
@@ -613,7 +619,7 @@ export const useApiStore = defineStore('api', {
         response = await this.request('get', '/corrector/item/' + task_id + '/' + writer_id);
       }
       catch (error) {
-        this.handleLoadingError(error);
+        this.handleLoadingError(error, false);
         return false;
       }
 
@@ -660,7 +666,7 @@ export const useApiStore = defineStore('api', {
         return true;
       }
       catch (error) {
-        this.handleLoadingError(error);
+        this.handleLoadingError(error, false);
         return false;
       }
     },
@@ -668,16 +674,20 @@ export const useApiStore = defineStore('api', {
     /**
      * Handle an error during the loading of data
      */
-    handleLoadingError(error) {
+    handleLoadingError(error, fatal = false) {
       this.setLoading(false);
-      if (error.response?.status === 401 && !stores.config().returnUrl) {
+      if (error.status == 401 && !stores.config().returnUrl) {
         stores.layout().setShowLogin(t('apiMessageUnauthorized'));
       } else {
-        console.log(error.response);
-        stores.messages().showFailure(t('apiLoadingDataFailed'),
-          error?.response.data ?? error?.response.statusText ?? '',
-          function(){ window.location.reload(); }.bind(this)
+        if (fatal) {
+          stores.messages().showFailure(t('apiLoadingDataFatal'),
+            error?.response.data ?? error?.response.statusText ?? '',
+            function(){ window.location.reload(); }.bind(this),
+            t('apiLoadingDataFatalLabel')
           );
+        } else {
+          stores.messages().showFeedback('error', t('apiLoadingDataFailed'));
+        }
       }
     },
 
@@ -744,6 +754,10 @@ export const useApiStore = defineStore('api', {
       return changesStore.countChanges == 0;
     },
 
+    /**
+     * Select an assessment and show its item list
+     * Check first, if changes have to be sent
+     */
     async selectAssessment(assId, contextId) {
       if (assId == this.assId && contextId == this.contextId) {
         stores.layout().setShowItemList();
@@ -757,8 +771,9 @@ export const useApiStore = defineStore('api', {
 
         await clearAssessmentStores();
         await this.saveToStorage();
-        await this.loadDataFromBackend();
-        stores.layout().setShowItemList();
+        if (await this.loadDataFromBackend()) {
+          stores.layout().setShowItemList();
+        }
       }.bind(this)
 
       if (await stores.api().sendChangesToBackend()) {
@@ -773,6 +788,10 @@ export const useApiStore = defineStore('api', {
       }
     },
 
+    /**
+     * Select an assessment and show it
+     * Check first, if changes have to be sent
+     */
     async selectItem(newKey) {
       if (newKey == this.itemKey) {
         stores.layout().setShowItem();
@@ -780,9 +799,9 @@ export const useApiStore = defineStore('api', {
       }
 
       const action = async function() {
-        await this.loadItemFromBackend(newKey); // will clear the changes store
-        stores.layout().setShowItem();
-
+        if (await this.loadItemFromBackend(newKey)) {
+          stores.layout().setShowItem();
+        }
       }.bind(this);
 
       if (await stores.api().sendChangesToBackend()) {
@@ -832,17 +851,17 @@ export const useApiStore = defineStore('api', {
     },
 
     /**
-     * Send an alive message
+     * Check if the app is online and if the user is authentified
      */
-    async sendAlive() {
+    async checkOnline() {
       try {
-        this.setSending(true);
-        const response = await this.request('put', '/corrector/start/alive');
-        this.setSending(false);
+        this.setLoading(true);
+        const response = await this.request('get', '/corrector/start/alive');
+        this.setLoading(false);
         return true;
 
       } catch (error) {
-        this.handleLoadingError();
+        this.handleLoadingError(error, true);
         return false;
       }
     },

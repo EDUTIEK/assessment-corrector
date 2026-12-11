@@ -4,6 +4,9 @@
  */
 import {defineStore} from 'pinia';
 import { stores } from '@/store/index';
+import i18n from '@/plugins/i18n';
+
+const { t } = i18n.global;
 
 export const useMessagesStore = defineStore('messages', {
   state: () => {
@@ -17,6 +20,7 @@ export const useMessagesStore = defineStore('messages', {
       failureMessage: '',                 // failure message
       failureDetails: '',                 // details of the failure
       failureAction: '',                  // function to be executed when closed
+      failureActionLabel: '',             // label for the action button
 
       confirmDialog: false,               // show a confirmation dialog
       confirmTitle: '',                   // confirmation message
@@ -59,10 +63,11 @@ export const useMessagesStore = defineStore('messages', {
      * Show a dialog with a failure message
      * @param {closure|bool|null} action for the close button (false to hide)
      */
-    showFailure(message, details = '', action= null) {
+    showFailure(message, details = '', action= null, label = null) {
       this.failureMessage = message;
       this.failureDetails = details
       this.failureAction = action ?? function() {};
+      this.failureActionLabel = label ?? t('allClose');
       this.failureDialog = true;
     },
 

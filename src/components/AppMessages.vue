@@ -75,8 +75,7 @@ const timeout = computed(() => messagesStore.feedbackAutoClose ? 5000 : -1);
       </v-card-text>
       <v-card-actions>
         <v-btn v-if="messagesStore.failureAction" @click="messagesStore.failureDialog = false; messagesStore.failureAction()">
-          <v-icon left icon="mdi-close"></v-icon>
-          <span>{{ $t('allClose') }}</span>
+          <span>{{ messagesStore.failureActionLabel }}</span>
         </v-btn>
       </v-card-actions>
     </v-card>
