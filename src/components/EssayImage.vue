@@ -360,7 +360,7 @@ function toggleLabels() {
         <v-btn :disabled="summariesStore.isOwnDisabled" size="small" icon="mdi-minus" value="line" @click="selectTool('line')"></v-btn>
         <v-btn :disabled="summariesStore.isOwnDisabled" size="small" icon="mdi-wave" value="wave" @click="selectTool('wave')"></v-btn>
         <v-btn :disabled="summariesStore.isOwnDisabled" size="small" icon="mdi-check" value="check" @click="selectTool('check')"></v-btn>
-        <!-- <v-btn :disabled="summariesStore.isOwnDisabled" size="small" icon="mdi-close" value="cross" @click="selectTool('cross')"></v-btn> -->
+        <v-btn :disabled="summariesStore.isOwnDisabled" size="small" icon="mdi-close" value="cross" @click="selectTool('cross')"></v-btn>
         <v-btn :disabled="summariesStore.isOwnDisabled" size="small" icon="mdi-help" value="question" @click="selectTool('question')"></v-btn>
         <!-- <v-btn :disabled="summariesStore.isOwnDisabled" size="small" icon="mdi-rectangle-outline"
                value="rectangle" @click="selectTool('rectangle')"></v-btn> -->
