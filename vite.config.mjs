@@ -36,6 +36,7 @@ function preferDevConfig() {
 }
 
 const annotatePdfFolder = 'annotate-pdf-' + new Date().getTime();
+const pdfViewerFolder = 'pdf-viewer' + new Date().getTime();
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => {
@@ -63,6 +64,7 @@ export default defineConfig(({ command, mode }) => {
     }),
     viteStaticCopy({targets: [
         {dest: annotatePdfFolder, src: path.resolve(__dirname, 'node_modules/annotate-pdf') + '/*'},
+        {dest: pdfViewerFolder, src: path.resolve(__dirname, 'node_modules/pdf-viewer') + '/*'},
       ]}),
     VueI18nPlugin({
       /* options */
@@ -74,6 +76,7 @@ export default defineConfig(({ command, mode }) => {
   define: {
     'process.env': {},
     __ANNOTATE_PDF_VIEWER__: JSON.stringify('./' + annotatePdfFolder + '/pdfjs-dist/web/viewer.html'),
+    __PDF_VIEWER__: JSON.stringify('./' + pdfViewerFolder + '/pdfjs-dist/web/viewer.html'),
   },
   resolve: {
     alias: {

@@ -25,7 +25,7 @@ export default class PdfAnnotator {
   }
 
   /**
-   * @param {string } scope 'own'|'all'
+   * @param {string } scope 'own'|'other'|'all'
    * @returns {Promise<Blob>}
    */
   async build(scope) {
@@ -33,13 +33,16 @@ export default class PdfAnnotator {
     if (this.pdf === null) {
       return null;
     }
-    switch(scope) {
-      case 'own':
-        return await this.#buildFor(this.filterAndRenumber(stores.comments().ownComments));
-      case 'all':
-        return await this.#buildFor(this.filterAndRenumber(stores.comments().allComments));
-    }
-    return null;
+
+    const choice = {
+      own: 'ownComments',
+      other: 'otherComments',
+      all: 'allComments',
+    }[scope];
+
+    return choice ?
+      await this.#buildFor(this.filterAndRenumber(stores.comments()[choice])) :
+      null;
   }
 
   /**

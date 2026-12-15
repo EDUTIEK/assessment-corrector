@@ -21,6 +21,7 @@
     "@tinymce/tinymce-vue": "^6.3.0",
     "@vitejs/plugin-vue": "^5.0.5",
     "annotate-pdf": "github:EDUTIEK/annotate-pdf#acc-annot",
+    "pdf-viewer": "github:EDUTIEK/pdf-viewer#dev_10",
     "axios": "^1.7.7",
     "diff-match-patch": "^1.0.5",
     "js-cookie": "^3.0.5",

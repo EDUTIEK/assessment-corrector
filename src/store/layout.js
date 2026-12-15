@@ -11,6 +11,8 @@ import Resource from "@/data/Resource";
 
 const storage = getStorage('layout');
 
+const broadcastChannel = new BroadcastChannel('pdf-viewer');
+
 export const useLayoutStore = defineStore('layout', {
   state: () => {
     return {
@@ -210,6 +212,7 @@ export const useLayoutStore = defineStore('layout', {
     },
 
     initForItem() {
+      broadcastChannel.postMessage('close-window');
 
       if (!stores.settings().hasSummaryOverview) {
         this.showLeftSummaryCriteria = false;

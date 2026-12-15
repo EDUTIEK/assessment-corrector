@@ -9,6 +9,7 @@ import {nextTick, onMounted, ref, watch} from 'vue';
 import Comment from "@/data/Comment";
 import Mark from "@/data/Mark";
 import i18n from "@/plugins/i18n";
+import PdfAnnotator from '@/lib/PdfAnnotator';
 
 const essayStore = stores.essay();
 const correctionsStore = stores.corrections();
@@ -334,6 +335,20 @@ function handleDeleted()
   }
 }
 
+function openNew()
+{
+  const a = new PdfAnnotator();
+  return a.load(essayStore.url, {headers: stores.api().getRequestConfig().headers})
+    .then(() => a.build('other'))
+    .then(blob => {
+      const url = URL.createObjectURL(blob);
+      const s = new URLSearchParams();
+      s.set('file', url);
+      // with width and height a new window is opened otherwise a tab (also dependent on browser settings).
+      window.open(__PDF_VIEWER__ + '?' + s, '_blank', `width=${window.outerWidth}, height=${window.outerHeight}`);
+  });
+}
+
 async function download(marked)
 {
   let blob;
@@ -459,6 +474,7 @@ async function download(marked)
               <v-btn size="small" v-bind="props" @click="download(false)">{{ $t('essayPdfPureWriting') }}</v-btn>
             </template>
           </v-tooltip>
+          <v-btn size="small" @click="openNew(false)">Open in Window</v-btn>
           <!-- <v-btn size="small" v-if="stores.settings().Assessment.download_correction" @click="download(true)">{{ $t('essayPdfMarkedWriting') }}</v-btn> -->
         </v-btn-group>
       </div>
