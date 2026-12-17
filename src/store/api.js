@@ -12,9 +12,17 @@ import Change from '@/data/Change';
 import Item from '@/data/Item';
 import Snippet from '@/data/Snippet';
 import ApiResult from '@/data/ApiResult';
+import { acquireInstanceLock } from '@/lib/InstanceLock';
 
 const { t } = i18n.global;
 const sendInterval = 1000;      // time (ms) to wait for sending open savings to the backend
+
+function handleBeforeUnload(event) {
+  if (stores.changes().hasStoredChanges) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+}
 
 export const useApiStore = defineStore('api', {
 
@@ -301,6 +309,16 @@ export const useApiStore = defineStore('api', {
         stores.layout().initFailure = t('apiMissingParams');
         return;
       }
+
+      // prevent the opening in a second window
+      const hasLock = await acquireInstanceLock();
+      if (!hasLock) {
+        stores.layout().initFailure = t('apiAlreadyRunning');
+        return;
+      }
+
+      // Warn when window is closed with open changes
+      window.addEventListener('beforeunload', handleBeforeUnload);
 
       // remove the cookies
       // needed to distinct the call from the backend from a later reload

@@ -35,6 +35,15 @@ export const useChangesStore = defineStore('changes', {
    */
   getters: {
 
+    hasStoredChanges(state) {
+      for (const type of Change.STORED_TYPES) {
+       if (Object.keys(state.changes[type]).length) {
+         return true;
+       }
+      }
+      return false;
+    },
+
     /**
      * Count the number of changes
      * @param {object} state

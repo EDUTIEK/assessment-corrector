@@ -49,6 +49,7 @@
     "allSummary": "Gutachten",
     "allUnset": "Entfernen",
     "allUpload": "Hochladen",
+    "apiAlreadyRunning": "Die Korrekturoberfläche ist bereits in einem anderen Browserfenster oder Tab geöffnet. Bitte schließen Sie dieses Fenster.",
     "apiMissingParams": "Es fehlen Informationen zum Laden der Korrektur. Bitte rufen Sie die Korrekturoberfläche aus der Korrektur-Startseite neu auf.",
     "apiLoadingDataFailed": "Die Korrektur konnte nicht geladen werden. Bitte rufen Sie die Korrekturoberfläche aus der Korrektur-Startseite neu auf.",
     "appBarReturn": "Schließen",
