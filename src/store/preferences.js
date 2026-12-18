@@ -87,6 +87,7 @@ export const usePreferencesStore = defineStore('preferences', {
       essay_page_zoom: 0.25,                              // zoom of a pdf page display
       essay_text_zoom: 1,                                 // zoom of an essay text display
       summary_text_zoom: 1,                               // zoom in the editor of the correction summary
+      summary_show_paragraphs: false,                     // show paragraph endings (¶) in the summary editor
       default_shape: Mark.SHAPE_TEXT_MARKER,              // default shape for new pdf annotations
       display_labels: false,                              // show marking labels in the essay
       select_words: true,                                 // do pdf text selection by words
@@ -175,6 +176,7 @@ export const usePreferencesStore = defineStore('preferences', {
         if (Mark.ALLOWED_SHAPES.includes(data.default_shape)) {
           this.default_shape = data.default_shape;
         }
+        this.summary_show_paragraphs = !!data.summary_show_paragraphs;
         this.display_labels = !!data.display_labels;
         this.select_words = !!data.select_words;
         this.normalizeItemListFilters(data);
@@ -253,6 +255,11 @@ export const usePreferencesStore = defineStore('preferences', {
 
     zoomSummaryTextOut() {
       this.summary_text_zoom = this.summary_text_zoom * 0.9;
+      this.update();
+    },
+
+    toggleSummaryShowParagraphs() {
+      this.summary_show_paragraphs = !this.summary_show_paragraphs;
       this.update();
     },
 

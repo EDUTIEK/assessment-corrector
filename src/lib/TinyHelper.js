@@ -8,6 +8,7 @@ import i18n from "@/plugins/i18n";
 import {useSnippetsStore} from "@/store/snippets";
 import Snippet from "@/data/Snippet";
 import contentCss from '@/styles/content.css?inline';
+import tinyCss from '@/styles/tiny.css?inline';
 
 import tinymce from 'tinymce';
 import 'tinymce/icons/default/icons.min.js';
@@ -74,7 +75,7 @@ export default class TinyHelper {
             text_patterns: false,
             skin_url: 'default',  // Influences AppBar style if set to default. Deactivation causes console error that can be ignored
             content_css: 'default',
-            content_style: contentCss.toString(),
+            content_style: contentCss.toString() + '\n' + tinyCss.toString(),
             browser_spellcheck: true,
             highlight_on_focus: true,
             iframe_aria_text: t('tinyHelperIframeAriaText'),
@@ -100,6 +101,25 @@ export default class TinyHelper {
             setup: function (editor) {
                 editor.ui.registry.addButton('zoomOut', {tooltip: t('summaryTextZoomOut'), icon: 'zoom-out', onAction: this.zoomOut.bind(this)});
                 editor.ui.registry.addButton('zoomIn', {tooltip: t('summaryTextZoomIn'), icon: 'zoom-in', onAction: this.zoomIn.bind(this)});
+                editor.ui.registry.addToggleButton('showParagraphs', {
+                    tooltip: t('summaryTextShowParagraphs'),
+                    text: '¶',
+                    onAction: (api) => {
+                        this.toggleShowParagraphs();
+                        api.setActive(preferencesStore.summary_show_paragraphs);
+                    },
+                    onSetup: (api) => {
+                        api.setActive(preferencesStore.summary_show_paragraphs);
+                        const stopWatch = watch(
+                            () => preferencesStore.summary_show_paragraphs,
+                            (value) => {
+                                api.setActive(value);
+                                this.applyShowParagraphs();
+                            }
+                        );
+                        return () => stopWatch();
+                    }
+                });
                 editor.ui.registry.addButton('openSnippets', {tooltip: t('summaryTextAddSnippet'), icon: 'plus', onAction: this.openSnippets.bind(this)});
 
                 editor.on('keydown', this.handleKeyDown.bind(this));
@@ -121,6 +141,7 @@ export default class TinyHelper {
 
         this.applyZoom();
         this.applyFormat();
+        this.applyShowParagraphs();
     }
 
     zoomIn() {
@@ -131,6 +152,23 @@ export default class TinyHelper {
     zoomOut() {
         preferencesStore.zoomSummaryTextOut();
         this.applyZoom();
+    }
+
+    toggleShowParagraphs() {
+        preferencesStore.toggleSummaryShowParagraphs();
+        this.applyShowParagraphs();
+    }
+
+    applyShowParagraphs() {
+        try {
+            const body = this.editor?.getBody();
+            if (body) {
+                body.classList.toggle('show-paragraphs', !!preferencesStore.summary_show_paragraphs);
+            }
+        }
+        catch (e) {
+            // prevent error when tiny is unloaded
+        }
     }
 
     openSnippets() {
@@ -305,16 +343,16 @@ export default class TinyHelper {
     tinyToolbar(formatting_options) {
         switch (formatting_options) {
             case 'extended':
-                return 'zoomOut zoomIn undo redo styles bold italic underline bullist numlist indent outdent forecolor backcolor removeformat charmap table pagebreak wordcount'
+                return 'zoomOut zoomIn showParagraphs undo redo styles bold italic underline bullist numlist indent outdent forecolor backcolor removeformat charmap table pagebreak wordcount'
             case 'full':
-                return 'zoomOut zoomIn undo redo styles bold italic underline bullist numlist removeformat charmap wordcount';
+                return 'zoomOut zoomIn showParagraphs undo redo styles bold italic underline bullist numlist removeformat charmap wordcount';
             case 'medium':
-                return 'zoomOut zoomIn undo redo bold italic underline bullist numlistremoveformat charmap wordcount';
+                return 'zoomOut zoomIn showParagraphs undo redo bold italic underline bullist numlistremoveformat charmap wordcount';
             case 'minimal':
-                return 'zoomOut zoomIn undo redo bold italic underline removeformat charmap wordcount';
+                return 'zoomOut zoomIn showParagraphs undo redo bold italic underline removeformat charmap wordcount';
             case 'none':
             default:
-                return 'zoomOut zoomIn undo redo charmap wordcount';
+                return 'zoomOut zoomIn showParagraphs undo redo charmap wordcount';
         }
     }
 

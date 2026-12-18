@@ -1,0 +1,20 @@
+/**
+ * Editor-only styles for TinyMCE
+ */
+
+body.show-paragraphs :is(p, h1, h2, h3, h4, h5, h6, pre, li)::after {
+    content: "¶";
+    color: #999;
+    margin-left: 2px;
+    user-select: none;
+}
+
+body.show-paragraphs :is(p, h1, h2, h3, h4, h5, h6, pre, li):has(> br[data-mce-bogus="1"]:only-child)::before {
+    content: "¶";
+    color: #999;
+    user-select: none;
+}
+
+body.show-paragraphs :is(p, h1, h2, h3, h4, h5, h6, pre, li):has(> br[data-mce-bogus="1"]:only-child)::after {
+    content: none;
+}
