@@ -7,6 +7,7 @@ import { viteStaticCopy } from 'vite-plugin-static-copy'
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
 import path from 'path'
 import fs from 'node:fs'
+import crypto from 'node:crypto'
 
 // Utilities
 import { defineConfig, loadEnv } from 'vite'
@@ -35,7 +36,17 @@ function preferDevConfig() {
   }
 }
 
-const annotatePdfFolder = 'annotate-pdf-' + new Date().getTime();
+function getAnnotatePdfSuffix() {
+  const lockfilePath = path.resolve(__dirname, 'package-lock.json')
+  const lockfile = JSON.parse(fs.readFileSync(lockfilePath, 'utf8'))
+  const resolved = lockfile.packages?.['node_modules/annotate-pdf']?.resolved
+  if (!resolved) {
+    return String(Date.now())
+  }
+  return crypto.createHash('md5').update(resolved).digest('hex').slice(0, 8)
+}
+
+const annotatePdfFolder = 'annotate-pdf-' + getAnnotatePdfSuffix();
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => {
