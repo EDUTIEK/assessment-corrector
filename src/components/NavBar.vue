@@ -23,22 +23,6 @@ async function handleFocusChange() {
 }
 watch(() => layoutStore.focusChange, handleFocusChange);
 
-function openNavigation() {
-  document.getElementById('app-navigation-drawer').dispatchEvent(new Event('mouseenter'));
-}
-
-function closeNavigation() {
-  document.getElementById('app-navigation-drawer').dispatchEvent(new Event('mouseleave'));
-}
-
-function handleKey(event) {
-  if (event.keyCode == 27) {
-    closeNavigation();
-  } else {
-    layoutStore.handleKeyDown(event);
-  }
-}
-
 function selectResource(resource) {
   if (resource.type == 'url' && !resource.embedded) {
     window.open(resource.source, 'xlas-corrector-resource-' + resource.key)
@@ -64,143 +48,166 @@ function getCorrectionTitle(correction) {
 </script>
 
 <template>
-  <v-navigation-drawer id="app-navigation-drawer" elevation="2" width="500" permanent rail expand-on-hover
-                       @focusin="openNavigation"
-                       @focusout="closeNavigation"
-                       @keydown="handleKey"
+  <v-navigation-drawer id="app-navigation-drawer" elevation="2" width="500" permanent rail
+                       @keydown="layoutStore.handleKeyDown"
   >
     <!--
       Put list items instead of the whole list in the tab sequence
       https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/tabindex
     -->
     <v-list tabindex="-1">
-      <v-list-item aria-role="button" class="app-navigation-item" tabindex="0"
-                   @click="closeNavigation; layoutStore.showEssay();"
-                   :aria-label="$t('allEssayAndCorrection') + (layoutStore.isEssayVisible ? $t('navBarSelectedAria') : '')"
-                   :title="$t('allEssayAndCorrection') + (layoutStore.isEssayVisible ? $t('navBarSelected') : '')"
-                   :ripple="false"
-      >
-        <template v-slot:prepend>
-          <v-icon aria-role="hidden"
-                  :icon="layoutStore.isEssayVisible && layoutStore.isMarkingVisible ? 'mdi-comment-edit': 'mdi-comment-edit-outline'"></v-icon>
+      <v-tooltip location="end" open-on-focus
+                 :text="$t('allEssayAndCorrection') + (layoutStore.isEssayVisible ? $t('navBarSelected') : '')">
+        <template v-slot:activator="{ props }">
+          <v-list-item v-bind="props" aria-role="button" class="app-navigation-item" tabindex="0"
+                       @click="layoutStore.showEssay();"
+                       :aria-label="$t('allEssayAndCorrection') + (layoutStore.isEssayVisible ? $t('navBarSelectedAria') : '')"
+          >
+            <template v-slot:prepend>
+              <v-icon aria-role="hidden"
+                      :icon="layoutStore.isEssayVisible && layoutStore.isMarkingVisible ? 'mdi-comment-edit': 'mdi-comment-edit-outline'"></v-icon>
+            </template>
+          </v-list-item>
         </template>
-      </v-list-item>
+      </v-tooltip>
 
-      <v-list-item aria-role="button" class="app-navigation-item" tabindex="0"
-                   v-if="correctionsStore.ownCorrection !== null"
-                   @click="closeNavigation; layoutStore.showSummary();"
-                   :aria-label="$t('allOwnSummaryAndRating') + (layoutStore.isSummaryVisible ? $t('navBarSelectedAria') : '')"
-                   :title="$t('allOwnSummaryAndRating') + (layoutStore.isSummaryVisible ? $t('navBarSelected') : '')"
-                   :ripple="false"
-      >
-        <template v-slot:prepend>
-          <v-icon aria-role="hidden"
-                  :icon="layoutStore.isSummaryVisible ? 'mdi-file-edit': 'mdi-file-edit-outline'"></v-icon>
+      <v-tooltip v-if="correctionsStore.ownCorrection !== null" location="end" open-on-focus
+                 :text="$t('allOwnSummaryAndRating') + (layoutStore.isSummaryVisible ? $t('navBarSelected') : '')">
+        <template v-slot:activator="{ props }">
+          <v-list-item v-bind="props" aria-role="button" class="app-navigation-item" tabindex="0"
+                       @click="layoutStore.showSummary();"
+                       :aria-label="$t('allOwnSummaryAndRating') + (layoutStore.isSummaryVisible ? $t('navBarSelectedAria') : '')"
+          >
+            <template v-slot:prepend>
+              <v-icon aria-role="hidden"
+                      :icon="layoutStore.isSummaryVisible ? 'mdi-file-edit': 'mdi-file-edit-outline'"></v-icon>
+            </template>
+          </v-list-item>
         </template>
-      </v-list-item>
+      </v-tooltip>
 
       <v-divider class="border-opacity-75" v-if="correctionsStore.countCorrections > 1"></v-divider>
 
-      <v-list-item aria-role="button" class="app-navigation-item" tabindex="0"
-                   v-for="correction in correctionsStore.otherCorrections"
-                   @click="closeNavigation; layoutStore.selectCorrection(correction.key);"
-                   :aria-label="getCorrectionTitle(correction) + (layoutStore.getCorrectionIsVisible(correction.key) ? $t('navBarSelectedAria') : '')"
-                   :title="getCorrectionTitle(correction) + (layoutStore.getCorrectionIsVisible(correction.key) ? $t('navBarSelected') : '')"
-                   :key="correction.correction_key"
-                   :ripple="false"
-      >
-        <template v-slot:prepend>
-          <v-icon aria-role="hidden"
-                  :icon="layoutStore.getCorrectionIsVisible(correction.key) ? 'mdi-account-school' : 'mdi-account-school-outline'"
-                  :style="configStore.getCorrectionIconStyle(correction.position)"
-          ></v-icon>
+      <v-tooltip v-for="correction in correctionsStore.otherCorrections"
+                 :key="correction.correction_key"
+                 location="end" open-on-focus
+                 :text="getCorrectionTitle(correction) + (layoutStore.getCorrectionIsVisible(correction.key) ? $t('navBarSelected') : '')">
+        <template v-slot:activator="{ props }">
+          <v-list-item v-bind="props" aria-role="button" class="app-navigation-item" tabindex="0"
+                       @click="layoutStore.selectCorrection(correction.key);"
+                       :aria-label="getCorrectionTitle(correction) + (layoutStore.getCorrectionIsVisible(correction.key) ? $t('navBarSelectedAria') : '')"
+          >
+            <template v-slot:prepend>
+              <v-icon aria-role="hidden"
+                      :icon="layoutStore.getCorrectionIsVisible(correction.key) ? 'mdi-account-school' : 'mdi-account-school-outline'"
+                      :style="configStore.getCorrectionIconStyle(correction.position)"
+              ></v-icon>
+            </template>
+          </v-list-item>
         </template>
-      </v-list-item>
+      </v-tooltip>
 
       <v-divider v-show="taskStore.hasTexts || resourcesStore.hasResources" class="border-opacity-75"></v-divider>
 
-      <v-list-item aria-role="button" class="app-navigation-item" tabindex="0"
-                   v-show="taskStore.hasInstructions"
-                   @click="closeNavigation; layoutStore.showInstructions();"
-                   :aria-label="$t('allInstructions') + layoutStore.isInstructionsVisible ? $t('navBarSelectedAria') : ''"
-                   :title="$t('allInstructions') + (layoutStore.isInstructionsVisible ? $t('navBarSelected') : '')"
-                   :ripple="false"
-      >
-        <template v-slot:prepend>
-          <v-icon aria-role="hidden"
-                  :icon="layoutStore.isInstructionsVisible ? 'mdi-text-box': 'mdi-text-box-outline'"></v-icon>
+      <v-tooltip location="end" open-on-focus
+                 :text="$t('allInstructions') + (layoutStore.isInstructionsVisible ? $t('navBarSelected') : '')">
+        <template v-slot:activator="{ props }">
+          <v-list-item v-bind="props" aria-role="button" class="app-navigation-item" tabindex="0"
+                       v-show="taskStore.hasInstructions"
+                       @click="layoutStore.showInstructions();"
+                       :aria-label="$t('allInstructions') + layoutStore.isInstructionsVisible ? $t('navBarSelectedAria') : ''"
+          >
+            <template v-slot:prepend>
+              <v-icon aria-role="hidden"
+                      :icon="layoutStore.isInstructionsVisible ? 'mdi-text-box': 'mdi-text-box-outline'"></v-icon>
+            </template>
+          </v-list-item>
         </template>
-      </v-list-item>
+      </v-tooltip>
 
-      <v-list-item aria-role="button" class="app-navigation-item" tabindex="0"
-                   v-show="resourcesStore.hasInstruction"
-                   @click="closeNavigation; layoutStore.showInstructionsPdf();"
-                   :aria-label="$t('allInstructionsPdf') + (layoutStore.isInstructionsPdfVisible ? $t('navBarSelectedAria') : '')"
-                   :title="$t('allInstructionsPdf') + (layoutStore.isInstructionsPdfVisible ? $t('navBarSelected') : '')"
-                   :ripple="false"
-      >
-        <template v-slot:prepend>
-          <v-icon aria-role="hidden"
-                  :icon="layoutStore.isInstructionsPdfVisible ? 'mdi-text-box': 'mdi-text-box-outline'"></v-icon>
+      <v-tooltip location="end" open-on-focus
+                 :text="$t('allInstructionsPdf') + (layoutStore.isInstructionsPdfVisible ? $t('navBarSelected') : '')">
+        <template v-slot:activator="{ props }">
+          <v-list-item v-bind="props" aria-role="button" class="app-navigation-item" tabindex="0"
+                       v-show="resourcesStore.hasInstruction"
+                       @click="layoutStore.showInstructionsPdf();"
+                       :aria-label="$t('allInstructionsPdf') + (layoutStore.isInstructionsPdfVisible ? $t('navBarSelectedAria') : '')"
+          >
+            <template v-slot:prepend>
+              <v-icon aria-role="hidden"
+                      :icon="layoutStore.isInstructionsPdfVisible ? 'mdi-text-box': 'mdi-text-box-outline'"></v-icon>
+            </template>
+          </v-list-item>
         </template>
-      </v-list-item>
+      </v-tooltip>
 
 
-      <v-list-item aria-role="button" class="app-navigation-item" tabindex="0"
-                   v-show="taskStore.hasSolution"
-                   @click="closeNavigation; layoutStore.showSolution();"
-                   :aria-label="$t('allSolution') + (layoutStore.isSolutionVisible ? $t('navBarSelectedAria') : '')"
-                   :title="$t('allSolution') + (layoutStore.isSolutionVisible ? $t('navBarSelected') : '')"
-                   :ripple="false"
-      >
-        <template v-slot:prepend>
-          <v-icon aria-role="hidden"
-                  :icon="layoutStore.isSolutionVisible ? 'mdi-text-box-check': 'mdi-text-box-check-outline'"></v-icon>
+      <v-tooltip location="end" open-on-focus
+                 :text="$t('allSolution') + (layoutStore.isSolutionVisible ? $t('navBarSelected') : '')">
+        <template v-slot:activator="{ props }">
+          <v-list-item v-bind="props" aria-role="button" class="app-navigation-item" tabindex="0"
+                       v-show="taskStore.hasSolution"
+                       @click="layoutStore.showSolution();"
+                       :aria-label="$t('allSolution') + (layoutStore.isSolutionVisible ? $t('navBarSelectedAria') : '')"
+          >
+            <template v-slot:prepend>
+              <v-icon aria-role="hidden"
+                      :icon="layoutStore.isSolutionVisible ? 'mdi-text-box-check': 'mdi-text-box-check-outline'"></v-icon>
+            </template>
+          </v-list-item>
         </template>
-      </v-list-item>
+      </v-tooltip>
 
-      <v-list-item aria-role="button" class="app-navigation-item" tabindex="0"
-                   v-show="resourcesStore.hasSolution"
-                   @click="closeNavigation; layoutStore.showSolutionPdf();"
-                   :aria-label="$t('allSolutionPdf') + (layoutStore.isSolutionPdfVisible ? $t('navBarSelectedAria') : '')"
-                   :title="$t('allSolutionPdf') + (layoutStore.isSolutionPdfVisible ? $t('navBarSelected') : '')"
-                   :ripple="false"
-      >
-        <template v-slot:prepend>
-          <v-icon aria-role="hidden"
-                  :icon="layoutStore.isSolutionPdfVisible ? 'mdi-text-box-check': 'mdi-text-box-check-outline'"></v-icon>
+      <v-tooltip location="end" open-on-focus
+                 :text="$t('allSolutionPdf') + (layoutStore.isSolutionPdfVisible ? $t('navBarSelected') : '')">
+        <template v-slot:activator="{ props }">
+          <v-list-item v-bind="props" aria-role="button" class="app-navigation-item" tabindex="0"
+                       v-show="resourcesStore.hasSolution"
+                       @click="layoutStore.showSolutionPdf();"
+                       :aria-label="$t('allSolutionPdf') + (layoutStore.isSolutionPdfVisible ? $t('navBarSelectedAria') : '')"
+          >
+            <template v-slot:prepend>
+              <v-icon aria-role="hidden"
+                      :icon="layoutStore.isSolutionPdfVisible ? 'mdi-text-box-check': 'mdi-text-box-check-outline'"></v-icon>
+            </template>
+          </v-list-item>
         </template>
-      </v-list-item>
+      </v-tooltip>
 
 
-      <v-list-item aria-role="button" class="app-navigation-item" tabindex="0"
-                   v-for="resource in resourcesStore.fileOrUrlResources"
-                   @click="closeNavigation; selectResource(resource);"
-                   :aria-label="resource.title + (resourcesStore.getResourceIsActive(resource) && layoutStore.isResourcesVisible ? ', ist ausgewählt' : '')"
-                   :title="resource.title + (resourcesStore.getResourceIsActive(resource) && layoutStore.isResourcesVisible ? $t('navBarSelected') : '')"
-                   :key="resource.key"
-                   :ripple="false"
-      >
-        <template v-slot:prepend>
-          <v-icon aria-role="hidden"
-                  :icon="getResourceIcon(resource)"></v-icon>
+      <v-tooltip v-for="resource in resourcesStore.fileOrUrlResources"
+                 :key="resource.key"
+                 location="end" open-on-focus
+                 :text="resource.title + (resourcesStore.getResourceIsActive(resource) && layoutStore.isResourcesVisible ? $t('navBarSelected') : '')">
+        <template v-slot:activator="{ props }">
+          <v-list-item v-bind="props" aria-role="button" class="app-navigation-item" tabindex="0"
+                       @click="selectResource(resource);"
+                       :aria-label="resource.title + (resourcesStore.getResourceIsActive(resource) && layoutStore.isResourcesVisible ? ', ist ausgewählt' : '')"
+          >
+            <template v-slot:prepend>
+              <v-icon aria-role="hidden"
+                      :icon="getResourceIcon(resource)"></v-icon>
+            </template>
+          </v-list-item>
         </template>
-      </v-list-item>
+      </v-tooltip>
 
       <v-divider class="border-opacity-75"></v-divider>
 
-      <v-list-item aria-role="button" class="app-navigation-item" tabindex="0"
-                   v-if="correctionsStore.hasCorrection"
-                   @click="closeNavigation(); layoutStore.toggleSnippetList();"
-                   :aria-label="$t('snippetsSnippets') + (layoutStore.showSnippetList ? $t('navBarSelectedAria') : '')"
-                   :title="$t('snippetsSnippets') + (layoutStore.showSnippetList ? $t('navBarSelected') : '')"
-                   :ripple="false"
-      >
-        <template v-slot:prepend>
-          <v-icon aria-role="hidden"
-                  :icon="layoutStore.isLeftVisible && layoutStore.showSnippetList ? 'mdi-card-text': 'mdi-card-text-outline'"></v-icon>
+      <v-tooltip v-if="correctionsStore.hasCorrection" location="end" open-on-focus
+                 :text="$t('snippetsSnippets') + (layoutStore.showSnippetList ? $t('navBarSelected') : '')">
+        <template v-slot:activator="{ props }">
+          <v-list-item v-bind="props" aria-role="button" class="app-navigation-item" tabindex="0"
+                       @click="layoutStore.toggleSnippetList();"
+                       :aria-label="$t('snippetsSnippets') + (layoutStore.showSnippetList ? $t('navBarSelectedAria') : '')"
+          >
+            <template v-slot:prepend>
+              <v-icon aria-role="hidden"
+                      :icon="layoutStore.isLeftVisible && layoutStore.showSnippetList ? 'mdi-card-text': 'mdi-card-text-outline'"></v-icon>
+            </template>
+          </v-list-item>
         </template>
-      </v-list-item>
+      </v-tooltip>
 
       <v-divider class="border-opacity-75"></v-divider>
     </v-list>
