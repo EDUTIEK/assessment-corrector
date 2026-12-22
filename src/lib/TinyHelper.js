@@ -103,7 +103,7 @@ export default class TinyHelper {
                 editor.ui.registry.addButton('zoomIn', {tooltip: t('summaryTextZoomIn'), icon: 'zoom-in', onAction: this.zoomIn.bind(this)});
                 editor.ui.registry.addToggleButton('showParagraphs', {
                     tooltip: t('summaryTextShowParagraphs'),
-                    text: '¶',
+                    icon: 'paragraph',
                     onAction: (api) => {
                         this.toggleShowParagraphs();
                         api.setActive(preferencesStore.summary_show_paragraphs);
